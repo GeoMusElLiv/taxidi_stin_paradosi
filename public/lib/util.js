@@ -81,6 +81,56 @@ export function parseAudio(url) {
   return video;
 }
 
+/**
+ * The address of the embedded player in YouTube's privacy-enhanced mode, from the video's start to its end.
+ * @param {{ kind?: string, id: string, start?: number, end?: number }} video @returns {string}
+ */
+export function embedUrl(video) {
+  const params = new URLSearchParams();
+  if (video.start !== undefined) params.set("start", String(video.start));
+  if (video.end !== undefined) params.set("end", String(video.end));
+  const query = params.size ? `?${params}` : "";
+  return `https://www.youtube-nocookie.com/embed/${video.id}${query}`;
+}
+
+/**
+ * The address of the video on YouTube itself, from its start.
+ * @param {{ kind?: string, id: string, end?: number, start?: number }} video @returns {string}
+ */
+export function watchUrl(video) {
+  return `https://www.youtube.com/watch?v=${video.id}${video.start !== undefined ? `&t=${video.start}s` : ""}`;
+}
+
+/** «1:53», or «1:02:05» once there are hours. @param {number} value seconds @returns {string} */
+export function formatTime(value) {
+  const total = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+}
+
+/**
+ * The song's part of the video: its own start and end, kept inside the video once its duration is known.
+ * @param {{ start?: number, end?: number }} video @param {number} duration seconds, 0 while unknown
+ * @returns {{ start: number, end: number }}
+ */
+export function clipRange(video, duration) {
+  const start = video.start ?? 0;
+  if (!(duration > 0)) return { start, end: Math.max(start, video.end ?? start) };
+  return { start: Math.min(start, duration), end: Math.max(Math.min(start, duration), Math.min(video.end ?? duration, duration)) };
+}
+
+/**
+ * How far the playback is within the song's part of the video, from 0 to 1.
+ * @param {number} current seconds @param {{ start: number, end: number }} range @returns {number}
+ */
+export function clipFraction(current, range) {
+  const length = range.end - range.start;
+  if (!(length > 0)) return 0;
+  return Math.min(1, Math.max(0, (current - range.start) / length));
+}
+
 const PLACE_TEXT_FIELDS = /** @type {const} */ ([
   "topos", "palaia_onomasia", "topike_onomasia", "semerine_onomasia", "perioche", "ypoperioche", "nesos",
 ]);
@@ -135,6 +185,158 @@ export function uniqueValues(items, key) {
     if (typeof value === "string" && value.trim()) values.add(value);
   }
   return /** @type {string[]} */ ([...values]).sort((a, b) => a.localeCompare(b, "el"));
+}
+
+/** @param {string | null | undefined} a @param {string | null | undefined} b */
+const greekOrder = (a, b) => (a ?? "").localeCompare(b ?? "", "el");
+
+/**
+ * The songs of the index, one group per place, ordered by region, subregion and place name, with the titles of
+ * each place in Greek order. Songs without a known place form the last group, whose place is null.
+ * @param {SongSummary[]} songs
+ * @param {Map<string, PlaceSummary>} placesByCode
+ * @returns {Array<{ place: PlaceSummary | null, songs: SongSummary[] }>}
+ */
+export function groupByPlace(songs, placesByCode) {
+  /** @type {Map<string, SongSummary[]>} */
+  const byPlace = new Map();
+  /** @type {SongSummary[]} */
+  const withoutPlace = [];
+  for (const song of songs) {
+    const code = song.place_code && placesByCode.has(song.place_code) ? song.place_code : null;
+    if (!code) {
+      withoutPlace.push(song);
+      continue;
+    }
+    if (!byPlace.has(code)) byPlace.set(code, []);
+    byPlace.get(code)?.push(song);
+  }
+  const byTitle = (/** @type {SongSummary} */ a, /** @type {SongSummary} */ b) => greekOrder(a.titlos, b.titlos);
+  /** @type {Array<{ place: PlaceSummary | null, songs: SongSummary[] }>} */
+  const groups = [...byPlace.entries()]
+    .map(([code, list]) => ({ place: /** @type {PlaceSummary} */ (placesByCode.get(code)), songs: list.sort(byTitle) }))
+    .sort((a, b) => greekOrder(a.place?.perioche, b.place?.perioche)
+      || greekOrder(a.place?.ypoperioche, b.place?.ypoperioche)
+      || greekOrder(a.place?.topos, b.place?.topos));
+  if (withoutPlace.length) groups.push({ place: null, songs: withoutPlace.sort(byTitle) });
+  return groups;
+}
+
+/**
+ * How many records hold each value of a field, counting only the records that pass the filters of the other
+ * fields; the most frequent value first, then Greek order. Blank values are left out.
+ * @param {Array<Record<string, unknown>>} records
+ * @param {string} field
+ * @param {Array<[string, string[]]>} active pairs of field and chosen values
+ * @returns {Array<{ value: string, count: number }>}
+ */
+export function facetCounts(records, field, active) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const record of matchFilters(records, active.filter(([other]) => other !== field))) {
+    const value = record[field];
+    if (typeof value !== "string" || !value.trim()) continue;
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || greekOrder(a.value, b.value));
+}
+
+/** The value of the place filter for the songs whose place is missing or unknown. */
+export const NO_PLACE = "none";
+
+/**
+ * The value of a song in the place filter: its place code, or NO_PLACE.
+ * @param {SongSummary} song @param {Map<string, PlaceSummary>} placesByCode @returns {string}
+ */
+export function placeKey(song, placesByCode) {
+  return song.place_code && placesByCode.has(song.place_code) ? song.place_code : NO_PLACE;
+}
+
+/**
+ * The values of the place filter, read from the field `place_key`: one section per area (region · subregion) in
+ * Greek order, its villages in Greek order with their counts under the other filters, and «Χωρίς τόπο» last.
+ * A chosen village that has no song left under the other filters stays, with 0.
+ * @param {Array<Record<string, unknown>>} records
+ * @param {Map<string, PlaceSummary>} placesByCode
+ * @param {Array<[string, string[]]>} active pairs of field and chosen values
+ * @returns {Array<{ area: string | null, values: Array<{ value: string, label: string, count: number }> }>}
+ */
+export function placeFacet(records, placesByCode, active) {
+  const counts = new Map(facetCounts(records, "place_key", active).map(({ value, count }) => [value, count]));
+  for (const value of active.find(([field]) => field === "place_key")?.[1] ?? []) {
+    if (!counts.has(value)) counts.set(value, 0);
+  }
+  /** @type {Map<string, Array<{ value: string, label: string, count: number }>>} */
+  const areas = new Map();
+  /** @type {{ value: string, label: string, count: number } | null} */
+  let none = null;
+  for (const [value, count] of counts) {
+    if (value === NO_PLACE) {
+      none = { value, label: "Χωρίς τόπο", count };
+      continue;
+    }
+    const place = placesByCode.get(value);
+    if (!place) continue;
+    const area = [place.perioche, place.ypoperioche].filter(Boolean).join(" · ");
+    if (!areas.has(area)) areas.set(area, []);
+    areas.get(area)?.push({ value, label: place.topos, count });
+  }
+  /** @type {Array<{ area: string | null, values: Array<{ value: string, label: string, count: number }> }>} */
+  const sections = [...areas.entries()]
+    .sort(([a], [b]) => greekOrder(a, b))
+    .map(([area, values]) => ({ area, values: values.sort((a, b) => greekOrder(a.label, b.label)) }));
+  if (none) sections.push({ area: null, values: [none] });
+  return sections;
+}
+
+/**
+ * The songs ordered by title in Greek order, as a new list.
+ * @template {{ titlos: string }} T @param {T[]} songs @returns {T[]}
+ */
+export function sortByTitle(songs) {
+  return [...songs].sort((a, b) => greekOrder(a.titlos, b.titlos));
+}
+
+/**
+ * The previous and the next song within the group that holds it.
+ * @param {Array<{ place: PlaceSummary | null, songs: SongSummary[] }>} groups
+ * @param {string} id
+ * @returns {{ prev: SongSummary | null, next: SongSummary | null }}
+ */
+export function neighbours(groups, id) {
+  for (const group of groups) {
+    const index = group.songs.findIndex((song) => song.id === id);
+    if (index === -1) continue;
+    return { prev: group.songs[index - 1] ?? null, next: group.songs[index + 1] ?? null };
+  }
+  return { prev: null, next: null };
+}
+
+/**
+ * A title cut around its first letter, so that the letter can be set as an initial: what comes before it
+ * (quotes, punctuation), the letter with its accents, and the rest. A title without letters keeps everything in the rest.
+ * @param {string} title @returns {[string, string, string]}
+ */
+export function splitInitial(title) {
+  const match = /^(\P{L}*)(\p{L}\p{M}*)([\s\S]*)$/u.exec(String(title));
+  return match ? [match[1], match[2], match[3]] : ["", "", String(title)];
+}
+
+/**
+ * «© owner, year» apart from the rest of the notice, so that the rest can wait behind an info circle.
+ * A notice of another form stays whole. @param {string | null | undefined} notice @returns {[string, string]}
+ */
+export function splitNotice(notice) {
+  const text = String(notice ?? "");
+  const match = /^(©[^.]*?, \d{4})\.\s+([\s\S]+)$/.exec(text);
+  return match ? [match[1], match[2]] : [text, ""];
+}
+
+/** «1 τραγούδι», «34 τραγούδια». @param {number} n @param {string} one @param {string} many @returns {string} */
+export function plural(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 const OTHER_NAMES = /** @type {const} */ ([

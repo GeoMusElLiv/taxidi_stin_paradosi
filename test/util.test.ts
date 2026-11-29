@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   addLayerOrDiscard,
+  facetCounts,
   filterSongs,
+  groupByPlace,
+  neighbours,
+  NO_PLACE,
+  clipFraction,
+  clipRange,
+  formatTime,
+  embedUrl,
+  watchUrl,
+  placeFacet,
+  placeKey,
+  plural,
+  sortByTitle,
+  splitInitial,
+  splitNotice,
   matchFilters,
   setLayerVisibility,
   hostOf,
@@ -46,6 +61,47 @@ describe("text", () => {
     expect(normalizeGreek("Σάλωνα")).toBe("σαλωνα");
     expect(normalizeGreek("ΧΑΛΆΣΤΡΑ")).toBe("χαλαστρα");
     expect(normalizeGreek("  Άγιος   Αθανάσιος ")).toBe("αγιοσ αθανασιοσ");
+  });
+});
+
+describe("YouTube addresses", () => {
+  it("embedUrl uses the privacy-enhanced YouTube player and keeps the start and end", () => {
+    expect(embedUrl({ kind: "youtube", id: "abcdefghijk" })).toBe("https://www.youtube-nocookie.com/embed/abcdefghijk");
+    expect(embedUrl({ kind: "youtube", id: "abcdefghijk", start: 30, end: 95 }))
+      .toBe("https://www.youtube-nocookie.com/embed/abcdefghijk?start=30&end=95");
+  });
+
+  it("watchUrl opens the video on YouTube from its start", () => {
+    expect(watchUrl({ kind: "youtube", id: "abcdefghijk" })).toBe("https://www.youtube.com/watch?v=abcdefghijk");
+    expect(watchUrl({ kind: "youtube", id: "abcdefghijk", start: 30, end: 95 }))
+      .toBe("https://www.youtube.com/watch?v=abcdefghijk&t=30s");
+  });
+});
+
+describe("player clock", () => {
+  it("formatTime writes minutes and seconds, and hours only when there are any", () => {
+    expect(formatTime(0)).toBe("0:00");
+    expect(formatTime(42.7)).toBe("0:42");
+    expect(formatTime(113)).toBe("1:53");
+    expect(formatTime(3725)).toBe("1:02:05");
+    expect(formatTime(Number.NaN)).toBe("0:00");
+    expect(formatTime(-5)).toBe("0:00");
+  });
+
+  it("clipRange keeps the song's own start and end inside the video", () => {
+    expect(clipRange({ start: 30, end: 95 }, 200)).toEqual({ start: 30, end: 95 });
+    expect(clipRange({}, 200)).toEqual({ start: 0, end: 200 });
+    expect(clipRange({ start: 30, end: 500 }, 200)).toEqual({ start: 30, end: 200 });
+    expect(clipRange({ start: 0, end: 113 }, 0)).toEqual({ start: 0, end: 113 });
+    expect(clipRange({ start: 30 }, 0)).toEqual({ start: 30, end: 30 });
+  });
+
+  it("clipFraction gives how far the playback is within the song's part of the video", () => {
+    expect(clipFraction(30, { start: 30, end: 130 })).toBe(0);
+    expect(clipFraction(80, { start: 30, end: 130 })).toBe(0.5);
+    expect(clipFraction(200, { start: 30, end: 130 })).toBe(1);
+    expect(clipFraction(10, { start: 30, end: 130 })).toBe(0);
+    expect(clipFraction(10, { start: 30, end: 30 })).toBe(0);
   });
 });
 
@@ -208,5 +264,123 @@ describe("lists and messages", () => {
       expect(messageFor(status)).not.toMatch(/—/);
       expect(messageFor(status).length).toBeGreaterThan(10);
     }
+  });
+});
+
+describe("index of the songs", () => {
+  it("groupByPlace orders places by region, subregion and name and puts the songs without place last", () => {
+    const groups = groupByPlace(SONGS, PLACES);
+    expect(groups.map((g) => g.place?.code ?? null)).toEqual(["P001", "P002", null]);
+    expect(groups.map((g) => ids(g.songs))).toEqual([["aaaaaaaaaaa1"], ["bbbbbbbbbbb2"], ["ccccccccccc3"]]);
+  });
+
+  it("groupByPlace sorts the titles of a place in Greek order, ignoring accents", () => {
+    const songs = [song("x1", "Άσπρη", "P001", "Α"), song("x2", "Αγάπη", "P001", "Α"), song("x3", "Βρύση", "P001", "Α")];
+    expect(groupByPlace(songs, PLACES)[0].songs.map((s) => s.titlos)).toEqual(["Αγάπη", "Άσπρη", "Βρύση"]);
+  });
+
+  it("groupByPlace treats a place code without a known place as no place", () => {
+    const groups = groupByPlace([song("y1", "Τραγούδι", "P999", "Α")], PLACES);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].place).toBeNull();
+  });
+
+  it("facetCounts counts the values of a field under the other fields' filters, most frequent first", () => {
+    const records = [
+      { rythmos: "Συρτός", choros: "Συρτός" },
+      { rythmos: "Συρτός", choros: "Τρεχάτος" },
+      { rythmos: "Στα τρία", choros: "Συρτός" },
+      { rythmos: "Καθιστικό", choros: "Συρτός" },
+      { rythmos: " ", choros: "Συρτός" },
+    ];
+    expect(facetCounts(records, "rythmos", [])).toEqual([
+      { value: "Συρτός", count: 2 }, { value: "Καθιστικό", count: 1 }, { value: "Στα τρία", count: 1 },
+    ]);
+    expect(facetCounts(records, "rythmos", [["choros", ["Τρεχάτος"]], ["rythmos", ["Καθιστικό"]]])).toEqual([
+      { value: "Συρτός", count: 1 },
+    ]);
+  });
+
+  it("neighbours gives the previous and next song of the same place", () => {
+    const songs = [song("z1", "Α", "P001", "Α"), song("z2", "Β", "P001", "Α"), song("z3", "Γ", "P001", "Α"), song("z4", "Δ", "P002", "Α")];
+    const groups = groupByPlace(songs, PLACES);
+    expect(neighbours(groups, "z1")).toEqual({ prev: null, next: songs[1] });
+    expect(neighbours(groups, "z2")).toEqual({ prev: songs[0], next: songs[2] });
+    expect(neighbours(groups, "z4")).toEqual({ prev: null, next: null });
+    expect(neighbours(groups, "missing")).toEqual({ prev: null, next: null });
+  });
+
+  it("plural chooses the Greek singular for one and the plural otherwise", () => {
+    expect(plural(1, "τραγούδι", "τραγούδια")).toBe("1 τραγούδι");
+    expect(plural(34, "τραγούδι", "τραγούδια")).toBe("34 τραγούδια");
+    expect(plural(0, "τόπος", "τόποι")).toBe("0 τόποι");
+  });
+});
+
+
+describe("place filter and list of songs", () => {
+  const withKey = (s: SongSummary, key: string) => ({ ...s, place_key: key });
+  const places = new Map(PLACES).set("P003", place("P003", "Άσσηρος", { ypoperioche: "Υποπεριοχή Β" }));
+  const records = [
+    withKey(song("r1", "Α", "P002", "Κάλαντα"), "P002"),
+    withKey(song("r2", "Β", "P003", "Κάλαντα"), "P003"),
+    withKey(song("r3", "Γ", "P003", "Γαμήλια"), "P003"),
+    withKey(song("r4", "Δ", "P001", "Γαμήλια"), "P001"),
+    withKey(song("r5", "Ε", null, "Κάλαντα"), NO_PLACE),
+  ];
+
+  it("placeKey gives the place code of a song, or NO_PLACE when its place is missing or unknown", () => {
+    expect(placeKey(SONGS[0], PLACES)).toBe("P001");
+    expect(placeKey(SONGS[2], PLACES)).toBe(NO_PLACE);
+    expect(placeKey(song("q1", "Τ", "P999", "Α"), PLACES)).toBe(NO_PLACE);
+  });
+
+  it("placeFacet lists the villages by area, each in Greek order with its count, and «Χωρίς τόπο» last", () => {
+    expect(placeFacet(records, places, [])).toEqual([
+      { area: "Περιοχή Α · Υποπεριοχή Α", values: [{ value: "P001", label: "Πύργος", count: 1 }] },
+      {
+        area: "Περιοχή Α · Υποπεριοχή Β",
+        values: [{ value: "P003", label: "Άσσηρος", count: 2 }, { value: "P002", label: "Σάλωνα", count: 1 }],
+      },
+      { area: null, values: [{ value: NO_PLACE, label: "Χωρίς τόπο", count: 1 }] },
+    ]);
+  });
+
+  it("placeFacet counts under the other filters only, and keeps a chosen village that has no song left", () => {
+    expect(placeFacet(records, places, [["kategoria", ["Κάλαντα"]], ["place_key", ["P001"]]])).toEqual([
+      { area: "Περιοχή Α · Υποπεριοχή Α", values: [{ value: "P001", label: "Πύργος", count: 0 }] },
+      {
+        area: "Περιοχή Α · Υποπεριοχή Β",
+        values: [{ value: "P003", label: "Άσσηρος", count: 1 }, { value: "P002", label: "Σάλωνα", count: 1 }],
+      },
+      { area: null, values: [{ value: NO_PLACE, label: "Χωρίς τόπο", count: 1 }] },
+    ]);
+  });
+
+  it("sortByTitle orders the songs by title in Greek order, ignoring accents, and leaves its input as it was", () => {
+    const songs = [song("s1", "Βρύση", "P001", "Α"), song("s2", "Άσπρη", "P002", "Α"), song("s3", "Αγάπη", null, "Α")];
+    expect(sortByTitle(songs).map((s) => s.titlos)).toEqual(["Αγάπη", "Άσπρη", "Βρύση"]);
+    expect(songs.map((s) => s.titlos)).toEqual(["Βρύση", "Άσπρη", "Αγάπη"]);
+  });
+});
+
+describe("notice", () => {
+  it("splitNotice keeps «© owner, year» apart from the rest of the notice", () => {
+    expect(splitNotice("© Ταξίδι στην παράδοση, 2026. Η εξαγωγή και η επαναχρησιμοποίηση του περιεχομένου απαγορεύονται (άρθρο 45Α ν. 2121/1993)."))
+      .toEqual(["© Ταξίδι στην παράδοση, 2026", "Η εξαγωγή και η επαναχρησιμοποίηση του περιεχομένου απαγορεύονται (άρθρο 45Α ν. 2121/1993)."]);
+  });
+
+  it("splitNotice leaves a notice of another form whole", () => {
+    expect(splitNotice("Κάτι άλλο")).toEqual(["Κάτι άλλο", ""]);
+    expect(splitNotice(undefined)).toEqual(["", ""]);
+  });
+});
+
+describe("titles", () => {
+  it("splitInitial separates the first letter of a title, keeping anything before it", () => {
+    expect(splitInitial("Της Παρτάλως")).toEqual(["", "Τ", "ης Παρτάλως"]);
+    expect(splitInitial("«Ν-άιντε», Μήτρου μ'")).toEqual(["«", "Ν", "-άιντε», Μήτρου μ'"]);
+    expect(splitInitial("Ά́σσηρος".normalize("NFD").slice(0, 1) + "́σσηρος")).toEqual(["", "Ά", "σσηρος"]);
+    expect(splitInitial("123")).toEqual(["", "", "123"]);
   });
 });
