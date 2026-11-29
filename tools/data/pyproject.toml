@@ -1,0 +1,26 @@
+[project]
+name = "taxidi-data"
+version = "0.1.0"
+description = "Data pipeline of the WebGIS Ταξίδι στην παράδοση: Excel and shapefile to D1 SQL and PMTiles"
+requires-python = ">=3.13"
+dependencies = [
+    "openpyxl",
+    "geopandas",
+    "pyogrio",
+    "shapely",
+    "pyproj",
+    "pmtiles",
+]
+
+[dependency-groups]
+dev = ["pytest", "mapbox-vector-tile"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["taxidi_data"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
