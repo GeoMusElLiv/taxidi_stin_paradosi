@@ -71,4 +71,6 @@ def test_cli_writes_sql_and_tiles(tmp_path):
     assert main(["--data-dir", str(data), "--out", str(out), "--public-data", str(public)]) == 0
     sql = (out / "data.sql").read_bytes().decode("utf-8")  # bytes: reading as text would hide \r\n
     assert "INSERT INTO songs" in sql and "'Πρώτος στίχος\nδεύτερος στίχος'" in sql and "\r" not in sql
-    assert {p.name for p in public.glob("*.pmtiles")} == {"regions.pmtiles", "subregions.pmtiles", "subareas.pmtiles"}
+    assert {p.name for p in public.iterdir()} == {"regions", "subregions", "subareas"}
+    assert all((public / layer / "00000.bin").is_file() for layer in ("regions", "subregions", "subareas"))
+    assert {p.name for p in (out / "geo").glob("*.pmtiles")} == {"regions.pmtiles", "subregions.pmtiles", "subareas.pmtiles"}

@@ -1,0 +1,56 @@
+/* Additions of Ταξίδι στην παράδοση to the shared NKUA webgis styles. */
+
+#clear-filters {
+    width: 100%;
+    margin-top: 1rem;
+}
+
+.no-place-section {
+    margin-top: 1.5rem;
+}
+
+.no-place-section h4 {
+    margin: 0 0 0.5rem;
+}
+
+.turnstile-box {
+    margin-bottom: 1rem;
+}
+
+.turnstile-box:empty {
+    display: none;
+}
+
+#map .custom-tooltip {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.song-text {
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.song-player iframe {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 16 / 9;
+    min-width: 200px;
+    min-height: 200px;
+    border: 0;
+}
+
+.song-message {
+    padding: 1rem 0;
+}
+
+.song-notice,
+.song-citation {
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.song-citation {
+    overflow-wrap: anywhere;
+}

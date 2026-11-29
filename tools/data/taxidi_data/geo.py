@@ -10,6 +10,8 @@ import geopandas as gpd
 import shapely
 
 RENAME = {"Area": "perioche", "Subarea": "ypoperioche", "Island": "nesos", "Area_Small": "area_small"}
+# Same size as ChunkedSource in public/lib/chunks.js.
+CHUNK_SIZE = 64 * 1024
 TIPPECANOE_OPTIONS = ("--extra-detail=13", "--simplify-only-low-zooms", "--no-simplification-of-shared-nodes",
                       "--no-tiny-polygon-reduction-at-maximum-zoom", "--force", "--quiet")
 
@@ -72,3 +74,18 @@ def write_pmtiles(gdf: gpd.GeoDataFrame, layer: str, out_path: Path, work_dir: P
         out_path.unlink()
         raise ValueError(f"{out_path.name} is {size} bytes, above the limit of {max_bytes}")
     return size
+
+
+def split_archive(archive: Path, out_dir: Path, chunk_size: int = CHUNK_SIZE) -> int:
+    """Write the archive as 00000.bin, 00001.bin, ... and return how many parts there are.
+
+    Workers static assets answer a Range request with the whole file, so the page reads parts instead.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("*.bin"):
+        old.unlink()
+    data = archive.read_bytes()
+    starts = range(0, len(data), chunk_size)
+    for index, start in enumerate(starts):
+        (out_dir / f"{index:05d}.bin").write_bytes(data[start:start + chunk_size])
+    return len(starts)

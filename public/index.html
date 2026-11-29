@@ -1,1 +1,202 @@
-<!doctype html><html lang="el"><head><meta charset="utf-8"><title>Ταξίδι στην παράδοση</title></head><body></body></html>
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="theme-color" content="#000000">
+    <meta name="robots" content="noindex">
+    <title>Ταξίδι στην παράδοση</title>
+    <link rel="icon" href="data:,">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="/webgis-shared/lagoons-ui.css">
+    <link rel="stylesheet" href="/webgis-shared/map-display.css">
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+    <div id="app">
+        <div id="error-banner" class="error-banner hidden" role="alert">
+            <div class="error-banner-content">
+                <div class="error-banner-icon" aria-hidden="true">⚠️</div>
+                <div class="error-banner-message" id="error-banner-message"></div>
+                <button class="error-banner-close" id="error-banner-close" type="button" aria-label="Κλείσιμο του μηνύματος">×</button>
+            </div>
+        </div>
+
+        <header class="header">
+            <div class="header-content">
+                <nav class="header-nav"></nav>
+                <div class="header-title">
+                    <span class="header-rule" aria-hidden="true"></span>
+                    <h1>Ταξίδι <em>στην παράδοση</em></h1>
+                    <span class="header-rule" aria-hidden="true"></span>
+                </div>
+                <div class="header-actions"></div>
+            </div>
+        </header>
+
+        <div class="mobile-controls">
+            <button id="mobile-filters-toggle" class="mobile-toggle-btn" type="button">Φίλτρα</button>
+            <button id="mobile-search-toggle" class="mobile-toggle-btn" type="button">Αναζήτηση</button>
+            <button id="mobile-stats-toggle" class="mobile-toggle-btn" type="button">Στατιστικά</button>
+        </div>
+
+        <div class="main-content">
+            <aside class="sidebar" id="sidebar">
+                <button class="mobile-sidebar-close" id="mobile-sidebar-close" type="button" aria-label="Κλείσιμο της πλαϊνής στήλης">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="sidebar-content">
+                    <div class="tab-nav" aria-label="Καρτέλες">
+                        <button class="tab-button active" data-tab="filters" type="button" title="Φίλτρα" aria-label="Φίλτρα">
+                            <span class="tab-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                                </svg>
+                            </span>
+                            <span class="tab-label">Φίλτρα</span>
+                        </button>
+                        <button class="tab-button" data-tab="search" type="button" title="Αναζήτηση" aria-label="Αναζήτηση">
+                            <span class="tab-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                            </span>
+                            <span class="tab-label">Αναζήτηση</span>
+                        </button>
+                        <button class="tab-button" data-tab="stats" type="button" title="Στατιστικά" aria-label="Στατιστικά">
+                            <span class="tab-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                                    <line x1="3" y1="20" x2="21" y2="20"></line>
+                                    <rect x="5" y="11" width="3" height="9"></rect>
+                                    <rect x="10" y="6" width="3" height="14"></rect>
+                                    <rect x="15" y="14" width="3" height="6"></rect>
+                                </svg>
+                            </span>
+                            <span class="tab-label">Στατιστικά</span>
+                        </button>
+                    </div>
+
+                    <div class="tab-content active" id="filters-tab">
+                        <div id="filter-controls">
+                            <div class="filter-group">
+                                <label for="perioche-filter">Περιοχή</label>
+                                <select id="perioche-filter" class="filter-select"><option value="">Όλες οι περιοχές</option></select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="ypoperioche-filter">Υποπεριοχή</label>
+                                <select id="ypoperioche-filter" class="filter-select"><option value="">Όλες οι υποπεριοχές</option></select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="place-filter">Τόπος</label>
+                                <select id="place-filter" class="filter-select"><option value="">Όλοι οι τόποι</option></select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="kategoria-filter">Κατηγορία</label>
+                                <select id="kategoria-filter" class="filter-select"><option value="">Όλες οι κατηγορίες</option></select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="rythmos-filter">Ρυθμός</label>
+                                <select id="rythmos-filter" class="filter-select"><option value="">Όλοι οι ρυθμοί</option></select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="choros-filter">Χορός</label>
+                                <select id="choros-filter" class="filter-select"><option value="">Όλοι οι χοροί</option></select>
+                            </div>
+                            <button id="clear-filters" class="btn-secondary" type="button">Καθαρισμός φίλτρων</button>
+                        </div>
+                        <section id="no-place-section" class="no-place-section hidden" aria-labelledby="no-place-title">
+                            <h4 id="no-place-title">Χωρίς τόπο</h4>
+                            <div id="no-place-list" class="search-results"></div>
+                        </section>
+                    </div>
+
+                    <div class="tab-content" id="search-tab">
+                        <p class="stats-hint stats-hint-top">Αναζήτηση σε τίτλους και ονόματα τόπων, με ή χωρίς τόνους.</p>
+                        <div class="search-panel">
+                            <label for="global-search-input" class="search-label">Αναζήτηση</label>
+                            <input id="global-search-input" type="search" class="search-input" placeholder="Τίτλος ή τόπος" autocomplete="off">
+                            <div id="global-search-results" class="search-results hidden" aria-live="polite"></div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="stats-tab">
+                        <div class="statistics-panel">
+                            <p class="stats-hint stats-hint-top">Τα στατιστικά ακολουθούν τα φίλτρα.</p>
+                            <div class="stats-sample">Φόρτωση…</div>
+                            <figure class="stats-figure">
+                                <figcaption class="stats-figcaption">
+                                    <span class="stats-fig-num">Εικ.</span>
+                                    <span class="stats-figure-title">Τραγούδια ανά κατηγορία</span>
+                                </figcaption>
+                                <div class="stats-chart-wrap" aria-live="polite"></div>
+                                <div class="stats-axis-label">Κατηγορία</div>
+                            </figure>
+                            <div class="stats-summary-head">
+                                <span class="stats-summary-eyebrow">Σύνοψη</span>
+                            </div>
+                            <div class="stats-summary" aria-live="polite"></div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="map-container">
+                <div id="map" role="region" aria-label="Χάρτης των τραγουδιών"></div>
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Φόρτωση των τραγουδιών…</p>
+                </div>
+            </main>
+        </div>
+
+        <div id="song-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="song-modal-title">
+            <div class="modal-content lagoon-modal-content">
+                <div class="modal-header lagoon-modal-header">
+                    <div class="lagoon-modal-titleblock" id="song-modal-titleblock"></div>
+                    <button class="close modal-close" type="button" aria-label="Κλείσιμο του τραγουδιού">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div id="turnstile-box" class="turnstile-box"></div>
+                    <div id="song-details" aria-live="polite"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-credit">
+                    <span class="footer-collection-name">Ταξίδι στην παράδοση</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js" integrity="sha384-pbKNZbDshUsLnZMIVsn/t+j3xEY9PGfuX5Z22l5rcy/obXz3EwaMx1F5d9sRsJMn" crossorigin="anonymous"></script>
+    <script src="/webgis-shared/common-map.js"></script>
+    <script src="/webgis-shared/common-ui.js"></script>
+    <script id="turnstile-script" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+    <script type="module" src="/app.js"></script>
+</body>
+</html>

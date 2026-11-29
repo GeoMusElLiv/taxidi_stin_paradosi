@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from .excel import read_songs
-from .geo import prepare_polygons, write_pmtiles
+from .geo import prepare_polygons, split_archive, write_pmtiles
 from .ids import stable_ids
 from .places import load_aliases, load_places, match_place
 from .report import Issue, write_report
@@ -65,8 +65,9 @@ def main(argv: list[str] | None = None) -> int:
     (out / "data.sql").write_text(places_sql(places) + songs_sql(rows, ids, place_codes), encoding="utf-8",
                                   newline="\n")
     for source, layer in LAYERS:
-        write_pmtiles(prepare_polygons(data / "shp" / f"{source}.shp"), layer,
-                      Path(args.public_data) / f"{layer}.pmtiles", out / "geo")
+        archive = out / "geo" / f"{layer}.pmtiles"
+        write_pmtiles(prepare_polygons(data / "shp" / f"{source}.shp"), layer, archive, out / "geo")
+        split_archive(archive, Path(args.public_data) / layer)
     print(f"{len(rows)} songs, {len(places)} places, {warnings} warnings: {out / 'data.sql'}")
     return 0
 

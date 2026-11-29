@@ -12,7 +12,7 @@ from pmtiles.reader import MmapSource, Reader, all_tiles
 from pyproj import Transformer
 from shapely.geometry import LineString, Point, Polygon
 
-from taxidi_data.geo import prepare_polygons, tippecanoe_command, to_tool_path, write_pmtiles
+from taxidi_data.geo import prepare_polygons, split_archive, tippecanoe_command, to_tool_path, write_pmtiles
 
 
 def _has_tippecanoe() -> bool:
@@ -56,6 +56,18 @@ def test_prepare_repairs_self_touching_ring_without_area_change(tmp_path):
 def test_to_tool_path():
     assert to_tool_path(Path("C:/Users/x/a b.geojson"), via_wsl=True) == "/mnt/c/Users/x/a b.geojson"
     assert to_tool_path(Path("/tmp/a.geojson"), via_wsl=False) == str(Path("/tmp/a.geojson"))
+
+
+def test_split_archive_round_trip_and_stale_parts(tmp_path):
+    archive = tmp_path / "a.pmtiles"
+    archive.write_bytes(bytes(range(256)) * 3)
+    out = tmp_path / "public" / "a"
+    assert split_archive(archive, out, chunk_size=300) == 3
+    assert sorted(p.name for p in out.iterdir()) == ["00000.bin", "00001.bin", "00002.bin"]
+    assert b"".join(p.read_bytes() for p in sorted(out.iterdir())) == archive.read_bytes()
+    archive.write_bytes(b"x" * 10)
+    assert split_archive(archive, out, chunk_size=300) == 1
+    assert [p.name for p in out.iterdir()] == ["00000.bin"]
 
 
 def _lonlat(z, x, y, px, py, extent):
