@@ -7,7 +7,6 @@ import {
     hostOf,
     matchFilters,
     messageFor,
-    otherNames,
     paragraphsToHtml,
     parseAudio,
     setLayerVisibility,
@@ -554,12 +553,10 @@ class SongsMapApp {
         const locality = parts.filter(Boolean).map((part, index) => `
             ${index ? '<span class="lagoon-locality-dot" aria-hidden="true">·</span>' : ''}
             <span class="${index === 0 ? 'lagoon-locality-main' : 'lagoon-locality-island'}">${escapeHtml(part)}</span>`).join('');
-        const others = otherNames(place);
         document.getElementById('song-modal-titleblock').innerHTML = `
             <h2 class="lagoon-name song-title" id="song-modal-title"><span class="lagoon-name-en">${escapeHtml(titlos)}</span></h2>
             ${alternative ? `<p class="song-alt-title">${escapeHtml(alternative)}</p>` : ''}
-            ${showLocality ? `<p class="lagoon-locality song-locality">${PIN_ICON}${locality}</p>` : ''}
-            ${others.length ? `<p class="song-other-names">${others.map(escapeHtml).join(' · ')}</p>` : ''}`;
+            ${showLocality ? `<p class="lagoon-locality song-locality">${PIN_ICON}${locality}</p>` : ''}`;
     }
 
     setBusy(busy) {
@@ -586,21 +583,31 @@ class SongsMapApp {
         details.querySelector('.song-retry')?.addEventListener('click', () => this.openSong(id));
     }
 
-    // Category with its second and third category, rhythm, dance and language, side by side.
-    factsHtml(song) {
-        const categories = [song.kategoria, song.kategoria_deutere, song.kategoria_trite].filter(Boolean);
-        const facts = [
-            ['Κατηγορία', categories[0], categories.slice(1)],
-            ['Ρυθμός', song.rythmos, []],
-            ['Χορός', song.choros, []],
-            ['Γλώσσα', song.glossa, []],
+    // The attributes in the journal rows of the team's other webgis, one row per field that has a value.
+    detailsHtml(song) {
+        const place = song.place;
+        const rows = [
+            ['Κατηγορία', song.kategoria],
+            ['Δεύτερη κατηγορία', song.kategoria_deutere],
+            ['Τρίτη κατηγορία', song.kategoria_trite],
+            ['Ρυθμός', song.rythmos],
+            ['Χορός', song.choros],
+            ['Τόπος', place ? place.topos : song.topos || 'Χωρίς τόπο'],
+            ['Παλαιά ονομασία', place?.palaia_onomasia],
+            ['Τοπική ονομασία', place?.topike_onomasia],
+            ['Σημερινή ονομασία', place?.semerine_onomasia],
+            ['Νησί', place ? place.nesos : song.nesos],
+            ['Υποπεριοχή', place ? place.ypoperioche : song.ypoperioche],
+            ['Περιοχή', place ? place.perioche : song.perioche],
+            ['Καταγραφή', song.katagraphe],
+            ['Τραγούδι', song.tragoudi],
+            ['Γλώσσα', song.glossa],
         ].filter(([, value]) => value);
-        if (!facts.length) return '';
-        return `<dl class="song-facts">${facts.map(([label, value, more]) => `
-            <div class="song-fact">
-                <dt>${label}</dt>
-                <dd>${escapeHtml(value)}${more.map(extra => `<span class="song-fact-more">${escapeHtml(extra)}</span>`).join('')}</dd>
-            </div>`).join('')}</dl>`;
+        return `<div class="lagoon-modal-details-grid">${rows.map(([label, value]) => `
+            <div class="detail-item">
+                <div class="detail-label">${label}</div>
+                <div class="detail-value">${escapeHtml(value)}</div>
+            </div>`).join('')}</div>`;
     }
 
     audioHtml(song) {
@@ -624,13 +631,15 @@ class SongsMapApp {
             </div>`;
     }
 
+    // Two columns on wide screens: the attributes, the recording, the sources and the citation on the right, the
+    // lyrics and the description on the left. On narrow screens the same parts follow one another in that order.
     renderSong(song) {
         this.setBusy(false);
         this.renderHeader({ titlos: song.titlos, alternative: song.enallaktikos_titlos, place: song.place, topos: song.topos });
-        const part = (title, body, extra = '') => (body ? `
-            <section class="song-part ${extra}">
-                <h3 class="lagoon-modal-section-title song-part-title">${title}</h3>
-                ${body}
+        const part = (title, body) => (body ? `
+            <section class="lagoon-modal-section song-part">
+                <header class="lagoon-modal-section-head"><h3 class="lagoon-modal-section-title">${title}</h3></header>
+                <div class="song-part-body">${body}</div>
             </section>` : '');
         const lyrics = stanzasToHtml(song.stichoe);
         const notes = paragraphsToHtml(song.scholia);
@@ -639,34 +648,31 @@ class SongsMapApp {
             const items = (value || '').split(/\r?\n/).filter(line => line.trim()).map(line => `<li>${sourcesToHtml(line)}</li>`).join('');
             return items ? `<ul class="song-source-list">${items}</ul>` : '';
         };
-        const credits = [
-            ['Πηγή', list(song.pege)],
-            ['Βιβλιογραφία', list(song.bibliographia)],
-            ['Καταγραφή', song.katagraphe ? `<p class="song-credit">${escapeHtml(song.katagraphe)}</p>` : ''],
-            ['Τραγούδι', song.tragoudi ? `<p class="song-credit">${escapeHtml(song.tragoudi)}</p>` : ''],
-        ].filter(([, body]) => body).map(([title, body]) => `
-            <div class="song-credits-item">
-                <h3 class="lagoon-modal-section-title song-part-title">${title}</h3>
-                ${body}
-            </div>`).join('');
         const details = document.getElementById('song-details');
-        details.innerHTML = [
-            this.factsHtml(song),
-            part('Ηχογράφηση', this.audioHtml(song)),
-            // The comments explain words of the lyrics (¹, ²), so they sit under the lyrics as notes.
-            part('Στίχοι', lyrics ? `<div class="song-lyrics">${lyrics}</div>${notes
-                ? `<aside class="song-notes" aria-label="Σχόλια"><h4>Σχόλια</h4>${notes}</aside>` : ''}` : ''),
-            lyrics ? '' : part('Σχόλια', notes ? `<div class="song-prose">${notes}</div>` : ''),
-            part('Περιγραφή', story ? `<div class="song-prose">${story}</div>` : ''),
-            credits ? `<div class="song-credits">${credits}</div>` : '',
-            part('Παραπομπή', `
-                <p class="song-citation">${escapeHtml(song.citation)}</p>
-                <div class="song-cite-actions">
-                    <button class="song-button song-copy" type="button">Αντιγραφή της παραπομπής</button>
-                    <span class="song-copy-status" role="status"></span>
-                </div>`),
-            `<p class="song-notice">${escapeHtml(song.notice)}</p>`,
-        ].join('');
+        details.innerHTML = `
+            <div class="song-layout">
+                <div class="song-side song-side-top">
+                    ${part('Στοιχεία', this.detailsHtml(song))}
+                    ${part('Ηχογράφηση', this.audioHtml(song))}
+                </div>
+                <div class="song-main">
+                    ${part('Στίχοι', lyrics ? `<div class="song-lyrics">${lyrics}</div>${notes
+                        ? `<aside class="song-notes" aria-label="Σχόλια"><h4>Σχόλια</h4>${notes}</aside>` : ''}` : '')}
+                    ${lyrics ? '' : part('Σχόλια', notes ? `<div class="song-prose">${notes}</div>` : '')}
+                    ${part('Περιγραφή', story ? `<div class="song-prose">${story}</div>` : '')}
+                </div>
+                <div class="song-side song-side-bottom">
+                    ${part('Πηγή', list(song.pege))}
+                    ${part('Βιβλιογραφία', list(song.bibliographia))}
+                    ${part('Παραπομπή', `
+                        <p class="song-citation">${escapeHtml(song.citation)}</p>
+                        <div class="song-cite-actions">
+                            <button class="song-button song-copy" type="button">Αντιγραφή της παραπομπής</button>
+                            <span class="song-copy-status" role="status"></span>
+                        </div>`)}
+                </div>
+            </div>
+            <p class="song-notice">${escapeHtml(song.notice)}</p>`;
         details.querySelector('.song-copy').addEventListener('click', () => this.copyCitation(song.citation));
     }
 
