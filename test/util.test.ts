@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  filterSongs,
+  messageFor,
+  normalizeGreek,
+  parseAudio,
+  textToHtml,
+  uniqueValues,
+} from "../public/lib/util.js";
+import type { PlaceSummary, SongSummary } from "../src/songs";
+
+const place = (code: string, topos: string, more: Partial<PlaceSummary> = {}): PlaceSummary => ({
+  code, topos, palaia_onomasia: null, topike_onomasia: null, semerine_onomasia: null,
+  perioche: "Περιοχή Α", ypoperioche: "Υποπεριοχή Α", nesos: null, lon: 22.9, lat: 40.6, ...more,
+});
+const PLACES = new Map<string, PlaceSummary>([
+  ["P001", place("P001", "Πύργος", { palaia_onomasia: "Κουλακιά, έως 1926" })],
+  ["P002", place("P002", "Σάλωνα", { ypoperioche: "Υποπεριοχή Β" })],
+]);
+const song = (id: string, titlos: string, place_code: string | null, kategoria: string): SongSummary => ({
+  id, titlos, place_code, kategoria, rythmos: null, choros: null,
+});
+const SONGS = [
+  song("aaaaaaaaaaa1", "Τραγούδι του γάμου", "P001", "Γαμήλια"),
+  song("bbbbbbbbbbb2", "Κάλαντα της δοκιμής", "P002", "Κάλαντα"),
+  song("ccccccccccc3", "Οργανικό κομμάτι", null, "Οργανικό"),
+];
+const ids = (songs: SongSummary[]) => songs.map((s) => s.id);
+
+describe("text", () => {
+  it("textToHtml escapes markup", () =>
+    expect(textToHtml(`<script>"x"&'y'</script>\nβ`)).toBe("&lt;script&gt;&quot;x&quot;&amp;&#39;y&#39;&lt;/script&gt;<br>β"));
+
+  it("textToHtml of nothing is empty", () => expect(textToHtml(null)).toBe(""));
+
+  it("normalizeGreek", () => {
+    expect(normalizeGreek("Σάλωνα")).toBe("σαλωνα");
+    expect(normalizeGreek("ΧΑΛΆΣΤΡΑ")).toBe("χαλαστρα");
+    expect(normalizeGreek("  Άγιος   Αθανάσιος ")).toBe("αγιοσ αθανασιοσ");
+  });
+});
+
+describe("parseAudio", () => {
+  it("parseAudio reads YouTube links with start and end", () => {
+    expect(parseAudio("https://www.youtube.com/embed/AbCdEfGhIjK?start=0&end=113"))
+      .toEqual({ kind: "youtube", id: "AbCdEfGhIjK", start: 0, end: 113 });
+    expect(parseAudio("https://www.youtube.com/watch?v=AbCdEfGhIjK&t=73")).toEqual({ kind: "youtube", id: "AbCdEfGhIjK", start: 73 });
+    expect(parseAudio("https://youtu.be/AbCdEfGhIjK?t=1m5s")).toEqual({ kind: "youtube", id: "AbCdEfGhIjK", start: 65 });
+    expect(parseAudio("https://www.youtube.com/watch?v=AbCdEfGhIjK")).toEqual({ kind: "youtube", id: "AbCdEfGhIjK" });
+  });
+
+  it("parseAudio returns a link for non-YouTube", () => {
+    expect(parseAudio("https://www.facebook.com/watch/?v=1")).toEqual({ kind: "link", url: "https://www.facebook.com/watch/?v=1" });
+    expect(parseAudio("https://www.youtube.com/watch?v=bad")).toEqual({ kind: "link", url: "https://www.youtube.com/watch?v=bad" });
+  });
+
+  it("parseAudio rejects javascript: and empty", () => {
+    expect(parseAudio("javascript:alert(1)")).toBeNull();
+    expect(parseAudio("http://example.com/a.mp3")).toBeNull();
+    expect(parseAudio("not a link")).toBeNull();
+    expect(parseAudio("")).toBeNull();
+    expect(parseAudio(null)).toBeNull();
+  });
+});
+
+describe("filterSongs", () => {
+  it("filterSongs matches alternative names without accents", () => {
+    expect(ids(filterSongs(SONGS, PLACES, {}, "κουλακια"))).toEqual(["aaaaaaaaaaa1"]);
+    expect(ids(filterSongs(SONGS, PLACES, {}, "ΣΑΛΩΝΑ"))).toEqual(["bbbbbbbbbbb2"]);
+    expect(ids(filterSongs(SONGS, PLACES, {}, "γαμου"))).toEqual(["aaaaaaaaaaa1"]);
+  });
+
+  it("filterSongs keeps songs without place when no place filter is set", () => {
+    expect(ids(filterSongs(SONGS, PLACES, {}, ""))).toEqual(ids(SONGS));
+    expect(ids(filterSongs(SONGS, PLACES, { kategoria: "Οργανικό" }, ""))).toEqual(["ccccccccccc3"]);
+    expect(ids(filterSongs(SONGS, PLACES, { ypoperioche: "Υποπεριοχή Β" }, ""))).toEqual(["bbbbbbbbbbb2"]);
+    expect(ids(filterSongs(SONGS, PLACES, { place_code: "P001" }, ""))).toEqual(["aaaaaaaaaaa1"]);
+  });
+});
+
+describe("lists and messages", () => {
+  it("uniqueValues drops empties and sorts in Greek order", () =>
+    expect(uniqueValues([{ k: "Χορός" }, { k: "Αγκαλιαστός" }, { k: null }, { k: "Χορός" }, { k: "Ζωναράδικος" }], "k"))
+      .toEqual(["Αγκαλιαστός", "Ζωναράδικος", "Χορός"]));
+
+  it("messageFor(429) says to wait a minute and messageFor(401) mentions cookies", () => {
+    expect(messageFor(429)).toMatch(/λεπτό/);
+    expect(messageFor(401)).toMatch(/cookies/);
+    for (const status of [401, 403, 404, 429, 500, 0]) {
+      expect(messageFor(status)).not.toMatch(/—/);
+      expect(messageFor(status).length).toBeGreaterThan(10);
+    }
+  });
+});
