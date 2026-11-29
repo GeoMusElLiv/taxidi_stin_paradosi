@@ -1795,8 +1795,18 @@ button {
         transform: none;
     }
 
+    /* While the finger holds the head, the sheet follows it without delay. */
+    .sheet.is-dragging {
+        transition: none;
+        will-change: transform;
+    }
+
+    /* The head is the grip of the sheet: the browser leaves its drags to the page. */
     .sheet-head {
         padding: 0 1.25rem;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
     }
 
     .sheet-handle {

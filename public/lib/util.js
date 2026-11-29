@@ -470,3 +470,41 @@ export function messageFor(status) {
       return "Η φόρτωση δεν ολοκληρώθηκε. Δοκιμάστε ξανά σε λίγο.";
   }
 }
+
+// ----- The sheet on phones, dragged by its head -----
+
+/** A release faster than this, in px per ms, is a flick. */
+const FLICK = 0.4;
+
+/**
+ * Keeps a dragged sheet between open (0) and down (closedY).
+ * @param {number} y
+ * @param {number} closedY
+ */
+export function clampSheet(y, closedY) {
+  return Math.min(Math.max(y, 0), closedY);
+}
+
+/**
+ * Speed of a drag in px per ms over its last `windowMs`, downward positive.
+ * @param {{ t: number, y: number }[]} samples
+ * @param {number} [windowMs]
+ */
+export function releaseVelocity(samples, windowMs = 100) {
+  if (samples.length < 2) return 0;
+  const last = samples[samples.length - 1];
+  const first = samples.find(s => last.t - s.t <= windowMs) ?? last;
+  const dt = last.t - first.t;
+  return dt > 0 ? (last.y - first.y) / dt : 0;
+}
+
+/**
+ * Where a released sheet comes to rest, true for open: a flick goes its way, a slow release to the nearer end.
+ * @param {number} y offset from the open position
+ * @param {number} velocity px per ms, downward positive
+ * @param {number} closedY offset of the closed position
+ */
+export function sheetSnap(y, velocity, closedY) {
+  if (Math.abs(velocity) >= FLICK) return velocity < 0;
+  return y < closedY / 2;
+}

@@ -2,6 +2,7 @@
 import { ChunkedSource } from './lib/chunks.js';
 import {
     addLayerOrDiscard,
+    clampSheet,
     clipFraction,
     clipRange,
     embedUrl,
@@ -21,6 +22,8 @@ import {
     placeFacet,
     placeKey,
     plural,
+    releaseVelocity,
+    sheetSnap,
     sortByTitle,
     sourcesToHtml,
     splitInitial,
@@ -642,6 +645,71 @@ class SongsApp {
         document.documentElement.style.setProperty('--peek', `${this.peek}px`);
     }
 
+    // The head of the sheet follows the finger: a drag or a flick slides the list up or down,
+    // a tap on the handle opens or closes it, and a tap on the title or the count opens it.
+    initSheetDrag() {
+        const sheet = byId('sheet');
+        const head = sheet.querySelector('.sheet-head');
+        let drag = null;
+        let dragEnd = -Infinity;
+        // Where the sheet is now, also halfway through its slide, so a grab never jumps.
+        const offset = () => new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42;
+
+        head.addEventListener('pointerdown', event => {
+            if (!narrow.matches || !event.isPrimary || event.button !== 0) return;
+            const closedY = Math.max(0, sheet.offsetHeight - (this.peek ?? 0));
+            drag = {
+                id: event.pointerId,
+                startY: event.clientY,
+                from: clampSheet(offset(), closedY),
+                closedY,
+                samples: [{ t: event.timeStamp, y: event.clientY }],
+                moving: false,
+            };
+        });
+        // The window hears the moves, because a mouse leaves the head before the drag is held.
+        window.addEventListener('pointermove', event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const dy = event.clientY - drag.startY;
+            if (!drag.moving) {
+                if (Math.abs(dy) < 6) return;
+                drag.moving = true;
+                try {
+                    head.setPointerCapture(event.pointerId);
+                } catch {
+                    // The pointer is already gone; the drag still ends on its own pointerup.
+                }
+                sheet.classList.add('is-dragging');
+            }
+            drag.samples.push({ t: event.timeStamp, y: event.clientY });
+            if (drag.samples.length > 16) drag.samples.shift();
+            sheet.style.transform = `translateY(${clampSheet(drag.from + dy, drag.closedY)}px)`;
+        });
+        const release = event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const { moving, from, startY, closedY, samples } = drag;
+            drag = null;
+            if (!moving) return;
+            dragEnd = event.timeStamp;
+            samples.push({ t: event.timeStamp, y: event.clientY });
+            const y = clampSheet(from + event.clientY - startY, closedY);
+            const open = event.type === 'pointercancel' ? this.sheetOpen : sheetSnap(y, releaseVelocity(samples), closedY);
+            // The slide to rest starts from where the finger left the sheet.
+            sheet.classList.remove('is-dragging');
+            sheet.style.removeProperty('transform');
+            this.setSheet(open);
+        };
+        window.addEventListener('pointerup', release);
+        window.addEventListener('pointercancel', release);
+        head.addEventListener('click', event => {
+            // The click that ends a drag is not a tap.
+            if (!narrow.matches || event.timeStamp - dragEnd < 300) return;
+            const onHandle = event.target instanceof Element && event.target.closest('#sheet-handle');
+            if (onHandle) this.setSheet(!this.sheetOpen);
+            else if (!this.sheetOpen) this.setSheet(true);
+        });
+    }
+
     // ----- One song at a time, after Turnstile -----
 
     whenTurnstileReady() {
@@ -1242,7 +1310,7 @@ class SongsApp {
         index.addEventListener('focusin', event => lightFrom(event, true));
         index.addEventListener('focusout', event => lightFrom(event, false));
 
-        byId('sheet-handle').addEventListener('click', () => this.setSheet(!this.sheetOpen));
+        this.initSheetDrag();
         byId('sheet').addEventListener('focusin', event => {
             if (narrow.matches && !this.sheetOpen && event.target instanceof Element && event.target.closest('#index, .facets, .chosen')) {
                 this.setSheet(true);

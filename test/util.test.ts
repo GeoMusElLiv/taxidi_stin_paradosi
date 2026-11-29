@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addLayerOrDiscard,
+  clampSheet,
+  releaseVelocity,
+  sheetSnap,
   facetCounts,
   filterSongs,
   groupByPlace,
@@ -382,5 +385,40 @@ describe("titles", () => {
     expect(splitInitial("«Ν-άιντε», Μήτρου μ'")).toEqual(["«", "Ν", "-άιντε», Μήτρου μ'"]);
     expect(splitInitial("Ά́σσηρος".normalize("NFD").slice(0, 1) + "́σσηρος")).toEqual(["", "Ά", "σσηρος"]);
     expect(splitInitial("123")).toEqual(["", "", "123"]);
+  });
+});
+
+describe("the sheet on phones, dragged by its head", () => {
+  it("stays between open (0) and down (closedY) while it follows the finger", () => {
+    expect(clampSheet(-40, 600)).toBe(0);
+    expect(clampSheet(250, 600)).toBe(250);
+    expect(clampSheet(700, 600)).toBe(600);
+  });
+
+  it("measures the release speed from the last 100 ms of the drag, downward positive", () => {
+    const samples = [
+      { t: 0, y: 0 },
+      { t: 500, y: 100 },
+      { t: 550, y: 150 },
+      { t: 600, y: 200 },
+    ];
+    expect(releaseVelocity(samples)).toBe(1);
+    expect(releaseVelocity([{ t: 0, y: 300 }, { t: 50, y: 250 }])).toBe(-1);
+  });
+
+  it("gives no speed for a single sample or no time", () => {
+    expect(releaseVelocity([])).toBe(0);
+    expect(releaseVelocity([{ t: 10, y: 5 }])).toBe(0);
+    expect(releaseVelocity([{ t: 10, y: 5 }, { t: 10, y: 9 }])).toBe(0);
+  });
+
+  it("opens after a flick up and closes after a flick down, wherever it is", () => {
+    expect(sheetSnap(560, -0.6, 600)).toBe(true);
+    expect(sheetSnap(40, 0.6, 600)).toBe(false);
+  });
+
+  it("goes to the nearer end after a slow release", () => {
+    expect(sheetSnap(200, 0.1, 600)).toBe(true);
+    expect(sheetSnap(400, -0.1, 600)).toBe(false);
   });
 });
