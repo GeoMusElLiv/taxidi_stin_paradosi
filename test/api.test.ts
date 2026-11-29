@@ -1,7 +1,7 @@
 import { createExecutionContext, env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { createHandler } from "../src/index";
+import { createHandler, defaultDeps } from "../src/index";
 import type { PlaceSummary, SongSummary } from "../src/songs";
 import { fakeLimiter } from "./fakes";
 import { IDS, SECRET_TEXTS } from "./seed";
@@ -37,7 +37,10 @@ describe("GET /api/config", () => {
 describe("API limit", () => {
   it("answers the 31st call from one IP with 429 and Retry-After: 60, other IPs still pass", async () => {
     const api = fakeLimiter(30);
-    const handle = createHandler({ limiters: () => ({ api, ip: fakeLimiter(1000), session: fakeLimiter(1000) }) });
+    const handle = createHandler({
+      ...defaultDeps,
+      limiters: () => ({ api, ip: fakeLimiter(1000), session: fakeLimiter(1000) }),
+    });
     const call = async (ip: string) => {
       const request = new Request("http://example.com/api/songs", { headers: { "CF-Connecting-IP": ip } });
       return handle(request, env, createExecutionContext());

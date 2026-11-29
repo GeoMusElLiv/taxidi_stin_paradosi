@@ -13,6 +13,14 @@ export function json(data: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(data), { ...init, headers });
 }
 
+/** 204 without a body, with the same robots and sniffing headers. */
+export function noContent(headers: HeadersInit = {}): Response {
+  const all = new Headers(headers);
+  all.set("X-Robots-Tag", API_HEADERS["X-Robots-Tag"]);
+  all.set("X-Content-Type-Options", API_HEADERS["X-Content-Type-Options"]);
+  return new Response(null, { status: 204, headers: all });
+}
+
 /** API error with a fixed error code, e.g. `{"error":"not_found"}`. */
 export function apiError(status: number, error: ApiErrorCode, headers?: HeadersInit): Response {
   return json({ error }, { status, headers });
