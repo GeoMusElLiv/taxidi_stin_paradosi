@@ -1644,21 +1644,76 @@ button {
 }
 
 .citation {
-    margin: 0 0 0.8rem;
+    margin: 0;
     font-size: 1.0625rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
-.cite-actions {
+/* The heading of the citation, with its copy icon at the end of the line. */
+.cite-head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.4rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.85rem;
+}
+
+.cite-head .part-title {
     margin: 0;
 }
 
+.copy-button {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    color: var(--ink-3);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: color 140ms ease;
+}
+
+.copy-button::after {
+    content: "";
+    position: absolute;
+    inset: -0.6rem;
+}
+
+.copy-button:hover,
+.copy-button.is-done {
+    color: var(--blue);
+}
+
+.copy-button svg {
+    grid-area: 1 / 1;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 140ms ease, transform 180ms var(--ease-out);
+}
+
+.copy-button .icon-done,
+.copy-button.is-done .icon-copy {
+    opacity: 0;
+    transform: scale(0.6);
+}
+
+.copy-button.is-done .icon-done {
+    opacity: 1;
+    transform: none;
+}
+
 .copy-status {
+    margin: 0.6rem 0 0;
     font-size: 0.9375rem;
     font-style: italic;
     color: var(--ink-3);

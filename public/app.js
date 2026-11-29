@@ -1196,12 +1196,15 @@ class SongsApp {
                     <section class="part part-about" aria-labelledby="part-cite">
                         ${facts.length ? `<dl class="about-list">${facts.map(([label, value]) => `
                             <div class="about-row"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>` : ''}
-                        <h3 class="part-title" id="part-cite">Παραπομπή</h3>
+                        <div class="cite-head">
+                            <h3 class="part-title" id="part-cite">Παραπομπή</h3>
+                            <button class="copy-button" type="button" id="copy-citation" aria-label="Αντιγραφή της παραπομπής" title="Αντιγραφή της παραπομπής">
+                                <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="1.5"></rect><path d="M15 5.5V4.5A1.5 1.5 0 0 0 13.5 3h-9A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15h1"></path></svg>
+                                <svg class="icon-done" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                            </button>
+                        </div>
                         <p class="citation">${escapeHtml(song.citation)}</p>
-                        <p class="cite-actions">
-                            <button class="text-button" type="button" id="copy-citation">Αντιγραφή της παραπομπής</button>
-                            <span class="copy-status" role="status"></span>
-                        </p>
+                        <p class="copy-status sr-only" role="status"></p>
                     </section>
                     <p class="folio-legal">
                         <span>${escapeHtml(copyright)}</span>
@@ -1217,19 +1220,27 @@ class SongsApp {
         if (audio?.kind === 'youtube') this.mountPlayer(audio, song.titlos);
     }
 
+    // The copy icon turns into a tick for a moment; a failure is written under the citation.
     async copyCitation(text) {
+        const button = byId('copy-citation');
         const status = document.querySelector('#folio-body .copy-status');
-        if (!status) return;
+        if (!button || !status) return;
+        let copied = true;
         try {
             await navigator.clipboard.writeText(text);
-            status.textContent = 'Η παραπομπή αντιγράφηκε.';
         } catch {
-            status.textContent = 'Η αντιγραφή δεν έγινε. Επιλέξτε το κείμενο και αντιγράψτε το.';
+            copied = false;
         }
+        button.classList.toggle('is-done', copied);
+        status.classList.toggle('sr-only', copied);
+        status.textContent = copied
+            ? 'Η παραπομπή αντιγράφηκε.'
+            : 'Η αντιγραφή δεν έγινε. Επιλέξτε το κείμενο και αντιγράψτε το.';
         window.clearTimeout(this.copyTimer);
         this.copyTimer = window.setTimeout(() => {
+            button.classList.remove('is-done');
             status.textContent = '';
-        }, 4000);
+        }, copied ? 2000 : 6000);
     }
 
     // ----- Page controls -----
