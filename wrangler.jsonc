@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "taxidi-stin-paradosi",
+  "account_id": "87cb35a940d92bea7a70c5244736167d",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
@@ -12,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "taxidi-stin-paradosi",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "34d42d57-a8b2-4f4d-bcfa-0e90330848a7",
       "migrations_dir": "migrations"
     }
   ],
@@ -23,7 +24,7 @@
   ],
   "vars": {
     "OWNER_NAME": "Ταξίδι στην παράδοση",
-    "SITE_URL": "http://localhost:8787",
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000BB"
+    "SITE_URL": "https://taxidi-stin-paradosi.gmel-gr.workers.dev",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGYYQTmHIL_blVdH"
   }
 }
