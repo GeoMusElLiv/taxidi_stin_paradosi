@@ -96,37 +96,16 @@
                     </div>
 
                     <div class="tab-content active" id="filters-tab">
+                        <!-- The shared filter panel (NkuaWebGISUI) hides these and keeps the chosen values in them. -->
                         <div id="filter-controls">
-                            <div class="filter-group">
-                                <label for="perioche-filter">Περιοχή</label>
-                                <select id="perioche-filter" class="filter-select"><option value="">Όλες οι περιοχές</option></select>
-                            </div>
-                            <div class="filter-group">
-                                <label for="ypoperioche-filter">Υποπεριοχή</label>
-                                <select id="ypoperioche-filter" class="filter-select"><option value="">Όλες οι υποπεριοχές</option></select>
-                            </div>
-                            <div class="filter-group">
-                                <label for="place-filter">Τόπος</label>
-                                <select id="place-filter" class="filter-select"><option value="">Όλοι οι τόποι</option></select>
-                            </div>
-                            <div class="filter-group">
-                                <label for="kategoria-filter">Κατηγορία</label>
-                                <select id="kategoria-filter" class="filter-select"><option value="">Όλες οι κατηγορίες</option></select>
-                            </div>
-                            <div class="filter-group">
-                                <label for="rythmos-filter">Ρυθμός</label>
-                                <select id="rythmos-filter" class="filter-select"><option value="">Όλοι οι ρυθμοί</option></select>
-                            </div>
-                            <div class="filter-group">
-                                <label for="choros-filter">Χορός</label>
-                                <select id="choros-filter" class="filter-select"><option value="">Όλοι οι χοροί</option></select>
-                            </div>
-                            <button id="clear-filters" class="btn-secondary" type="button">Καθαρισμός φίλτρων</button>
+                            <div class="filter-group"><label for="kategoria-filter">Κατηγορία</label><select id="kategoria-filter" class="filter-select" multiple></select></div>
+                            <div class="filter-group"><label for="rythmos-filter">Ρυθμός</label><select id="rythmos-filter" class="filter-select" multiple></select></div>
+                            <div class="filter-group"><label for="choros-filter">Χορός</label><select id="choros-filter" class="filter-select" multiple></select></div>
+                            <div class="filter-group"><label for="place-filter">Τόπος</label><select id="place-filter" class="filter-select" multiple></select></div>
+                            <div class="filter-group"><label for="ypoperioche-filter">Υποπεριοχή</label><select id="ypoperioche-filter" class="filter-select" multiple></select></div>
+                            <div class="filter-group"><label for="perioche-filter">Περιοχή</label><select id="perioche-filter" class="filter-select" multiple></select></div>
+                            <button id="clear-filters" type="button">Καθαρισμός</button>
                         </div>
-                        <section id="no-place-section" class="no-place-section hidden" aria-labelledby="no-place-title">
-                            <h2 id="no-place-title" class="no-place-title">Χωρίς τόπο</h2>
-                            <div id="no-place-list" class="search-results"></div>
-                        </section>
                     </div>
 
                     <div class="tab-content" id="search-tab">
@@ -138,24 +117,8 @@
                         </div>
                     </div>
 
-                    <div class="tab-content" id="stats-tab">
-                        <div class="statistics-panel">
-                            <p class="stats-hint stats-hint-top">Τα στατιστικά ακολουθούν τα φίλτρα.</p>
-                            <div class="stats-sample">Φόρτωση…</div>
-                            <figure class="stats-figure">
-                                <figcaption class="stats-figcaption">
-                                    <span class="stats-fig-num">Εικ.</span>
-                                    <span class="stats-figure-title">Τραγούδια ανά κατηγορία</span>
-                                </figcaption>
-                                <div class="stats-chart-wrap" aria-live="polite"></div>
-                                <div class="stats-axis-label">Κατηγορία</div>
-                            </figure>
-                            <div class="stats-summary-head">
-                                <span class="stats-summary-eyebrow">Σύνοψη</span>
-                            </div>
-                            <div class="stats-summary" aria-live="polite"></div>
-                        </div>
-                    </div>
+                    <!-- The shared statistics panel (NkuaWebGISUI) builds this tab. -->
+                    <div class="tab-content" id="stats-tab"></div>
                 </div>
             </aside>
 
@@ -188,8 +151,9 @@
 
         <footer class="footer">
             <div class="footer-content">
-                <div class="footer-credit">
+                <div class="footer-credit" aria-label="Πνευματικά δικαιώματα">
                     <span class="footer-collection-name">Ταξίδι στην παράδοση</span>
+                    <span class="footer-credit-meta">© 2026 · Η εξαγωγή και η επαναχρησιμοποίηση του περιεχομένου απαγορεύονται (άρθρο 45Α ν. 2121/1993)</span>
                 </div>
             </div>
         </footer>
@@ -201,6 +165,7 @@
     <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js" integrity="sha384-pbKNZbDshUsLnZMIVsn/t+j3xEY9PGfuX5Z22l5rcy/obXz3EwaMx1F5d9sRsJMn" crossorigin="anonymous"></script>
     <script src="/webgis-shared/common-map.js"></script>
+    <script src="/webgis-shared/map-display.js"></script>
     <script src="/webgis-shared/common-ui.js"></script>
     <script id="turnstile-script" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
     <script type="module" src="/app.js"></script>

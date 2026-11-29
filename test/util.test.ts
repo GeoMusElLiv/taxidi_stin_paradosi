@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addLayerOrDiscard,
   filterSongs,
+  matchFilters,
   setLayerVisibility,
   hostOf,
   messageFor,
@@ -133,6 +134,16 @@ describe("song details", () => {
     expect(paragraphsToHtml("Α.\nΒ.\n\nΓ & Δ.")).toBe("<p>Α.</p><p>Β.</p><p>Γ &amp; Δ.</p>");
     expect(paragraphsToHtml("  \n ")).toBe("");
     expect(paragraphsToHtml(null)).toBe("");
+  });
+});
+
+describe("matchFilters", () => {
+  it("keeps the records that hold one of the chosen values of every field", () => {
+    const records = [{ k: "Α", p: "P1" }, { k: "Β", p: "none" }, { k: "Γ", p: "P1" }, { k: null, p: "P2" }];
+    expect(matchFilters(records, [])).toEqual(records);
+    expect(matchFilters(records, [["k", ["Α", "Β"]]])).toEqual(records.slice(0, 2));
+    expect(matchFilters(records, [["k", ["Α", "Γ"]], ["p", ["P1"]]])).toEqual([records[0], records[2]]);
+    expect(matchFilters(records, [["p", ["none"]], ["k", []]])).toEqual([records[1]]);
   });
 });
 

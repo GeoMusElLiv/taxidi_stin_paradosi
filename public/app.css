@@ -31,18 +31,61 @@
     }
 }
 
-#clear-filters {
-    width: 100%;
-    margin-top: 1rem;
-}
-
-.no-place-section {
-    margin-top: 1.5rem;
-}
-
+/* «Χωρίς τόπο» in the search tab, in the voice of the shared panel labels */
 .no-place-title {
-    font-size: 1rem;
-    margin: 0 0 0.5rem;
+    margin: 0.25rem 0 0.6rem;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #555;
+}
+
+/* The footer: the site's name over one line of credit, centred like the other webgis */
+/* The shared footer keeps a first column for the team's photos; this site has none. */
+.footer .footer-content {
+    display: flex;
+    justify-content: center;
+}
+
+.footer .footer-credit {
+    grid-column: 1 / -1;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    text-align: center;
+}
+
+.footer .footer-collection-name {
+    font-size: 0.9375rem;
+}
+
+.footer .footer-credit-meta {
+    max-width: none;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    color: #555;
+}
+
+@media (min-width: 769px) {
+    .footer .footer-credit-meta {
+        white-space: nowrap;
+    }
+}
+
+/* On phones the sidebar opens over the map with a close button in its top corner; keep the panels below it. */
+@media (max-width: 768px) {
+    .sidebar .sidebar-content {
+        padding-top: 3.25rem;
+    }
+
+    .footer .footer-credit-meta {
+        max-width: 22rem;
+        line-height: 1.45;
+    }
 }
 
 .turnstile-box {

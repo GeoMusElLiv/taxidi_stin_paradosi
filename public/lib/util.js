@@ -111,6 +111,18 @@ export function filterSongs(songs, placesByCode, filters, query) {
 }
 
 /**
+ * The records that hold, for every field with chosen values, one of those values.
+ * Values of one field combine with "or", fields combine with "and".
+ * @param {Array<Record<string, unknown>>} records
+ * @param {Array<[string, string[]]>} active pairs of field and chosen values
+ * @returns {Array<Record<string, unknown>>}
+ */
+export function matchFilters(records, active) {
+  const used = active.filter(([, values]) => values.length);
+  return records.filter((record) => used.every(([field, values]) => values.includes(String(record[field] ?? ""))));
+}
+
+/**
  * The distinct non-empty values of one field, in Greek alphabetical order.
  * @param {Array<Record<string, unknown>>} items
  * @param {string} key

@@ -5,6 +5,7 @@ import {
     escapeHtml,
     filterSongs,
     hostOf,
+    matchFilters,
     messageFor,
     otherNames,
     paragraphsToHtml,
@@ -19,20 +20,113 @@ const PIN_ICON = '<svg class="lagoon-locality-pin" viewBox="0 0 24 24" fill="non
     + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
     + '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
 
-const SONG_CATEGORY = { key: 'song', label: 'Τραγούδια', color: '#9a3412', border: '#fdba74' };
-const FILTERS = [
-    { id: 'perioche-filter', key: 'perioche', all: 'Όλες οι περιοχές' },
-    { id: 'ypoperioche-filter', key: 'ypoperioche', all: 'Όλες οι υποπεριοχές' },
-    { id: 'place-filter', key: 'place_code', all: 'Όλοι οι τόποι' },
-    { id: 'kategoria-filter', key: 'kategoria', all: 'Όλες οι κατηγορίες' },
-    { id: 'rythmos-filter', key: 'rythmos', all: 'Όλοι οι ρυθμοί' },
-    { id: 'choros-filter', key: 'choros', all: 'Όλοι οι χοροί' },
+const SONG_CATEGORY = { key: 'song', label: 'Στον χάρτη', color: '#9a3412', border: '#fed7aa' };
+const NO_PLACE = 'none';
+
+// Filter and statistics variables of the shared atlas panels, on the song records (each hidden <select> holds the
+// chosen values of one variable, as the panels of the other webgis do).
+const FIELD_DEFS = [
+    { key: 'kategoria', dataField: 'kategoria', inputId: 'kategoria-filter', label: 'Κατηγορία', group: 'Τραγούδι' },
+    { key: 'rythmos', dataField: 'rythmos', inputId: 'rythmos-filter', label: 'Ρυθμός', group: 'Τραγούδι' },
+    { key: 'choros', dataField: 'choros', inputId: 'choros-filter', label: 'Χορός', group: 'Τραγούδι' },
+    { key: 'place', dataField: 'place_key', inputId: 'place-filter', label: 'Τόπος', group: 'Τόπος' },
+    { key: 'ypoperioche', dataField: 'ypoperioche', inputId: 'ypoperioche-filter', label: 'Υποπεριοχή', group: 'Τόπος' },
+    { key: 'perioche', dataField: 'perioche', inputId: 'perioche-filter', label: 'Περιοχή', group: 'Τόπος' },
 ];
+
+// Region outlines in the greys of the shared look, so that the songs are the only colour on the map.
 const REGION_LAYERS = [
-    { source: 'regions', label: 'Περιοχές', color: '#7c2d12', width: 1.6, visible: true },
-    { source: 'subregions', label: 'Υποπεριοχές', color: '#c2410c', width: 1, visible: true },
-    { source: 'subareas', label: 'Επί μέρους υποπεριοχές', color: '#ea580c', width: 0.8, visible: false },
+    { source: 'regions', label: 'Περιοχές', color: '#1f1f1f', width: 1.4, opacity: 0.7, dash: null, visible: true },
+    { source: 'subregions', label: 'Υποπεριοχές', color: '#4a4a4a', width: 0.9, opacity: 0.6, dash: [3, 2], visible: true },
+    { source: 'subareas', label: 'Επί μέρους υποπεριοχές', color: '#6b6b6b', width: 0.8, opacity: 0.6, dash: [1, 2], visible: false },
 ];
+
+// Greek text of the shared filter and statistics panels.
+const PANEL_TEXT = {
+    filterBy: 'φίλτρο κατά',
+    resetAll: 'Καθαρισμός',
+    searchValues: 'Αναζήτηση:',
+    noMatches: 'Καμία τιμή.',
+    loadingData: 'Φόρτωση…',
+    clear: 'Αφαίρεση',
+    clearAll: 'Αφαίρεση όλων',
+    close: 'Κλείσιμο',
+    chooseFilter: 'Επιλέξτε πεδίο για φίλτρο',
+    chooseStatistic: 'Επιλέξτε πεδίο για στατιστικά',
+    searchVariables: 'Αναζήτηση πεδίων…',
+    noMatchingVariables: 'Κανένα πεδίο',
+    variables: 'Πεδία',
+    sortBy: 'Ταξινόμηση',
+    sortValues: 'Ταξινόμηση τιμών',
+    sortCountDesc: 'Περισσότερα τραγούδια πρώτα',
+    sortCountAsc: 'Λιγότερα τραγούδια πρώτα',
+    sortNameAsc: 'Αλφαβητικά Α–Ω',
+    sortNameDesc: 'Αλφαβητικά Ω–Α',
+    activeFilter: 'Ενεργό φίλτρο:',
+    statisticsHint: 'Τα στατιστικά ακολουθούν τα φίλτρα. Επιλέξτε μια μπάρα για να δείτε τα τραγούδια της.',
+    variable: 'Πεδίο:',
+    figure: 'Εικ.',
+    summaryStatistics: 'Σύνοψη',
+    statisticsGuide: 'Τι σημαίνουν τα στατιστικά;',
+    whatTheseMean: 'Τι σημαίνουν;',
+    statisticsGuideText: 'Τα στατιστικά μετρούν τα τραγούδια που μένουν μετά τα φίλτρα. Όσα δεν έχουν τιμή για το πεδίο δεν μπαίνουν στο διάγραμμα.',
+    count: 'Πλήθος',
+    frequencyOf: 'Συχνότητα ανά',
+    distributionOf: 'Κατανομή ανά',
+    otherCategory: 'Άλλα',
+    emptyStatistics: 'Κανένα τραγούδι με αυτά τα φίλτρα.',
+    visibleRecords: 'Τραγούδια με τα φίλτρα',
+    visibleRecordsDefinition: 'Όλα τα τραγούδια που μένουν μετά τα φίλτρα.',
+    recordsInSelection: 'Τραγούδια της επιλογής',
+    selectionCount: '{count} τραγούδια',
+    statisticsCoverage: '{valid} από {total} τραγούδια έχουν τιμή ({percent}).',
+    statisticsMissingNote: 'Τα τραγούδια χωρίς τιμή δεν μπαίνουν στο διάγραμμα.',
+    sampleSizeDefinition: 'Τραγούδια με τιμή για το επιλεγμένο πεδίο.',
+    uniqueValues: 'Διαφορετικές τιμές',
+    uniqueValuesDefinition: 'Πλήθος διαφορετικών τιμών.',
+    mode: 'Συχνότερη τιμή',
+    modeDefinition: 'Η συχνότερη τιμή, με το πλήθος και το ποσοστό της.',
+    categoricalType: 'κατηγορίες',
+    numericType: 'αριθμοί',
+    noVariableDefinition: 'Όπως στο Excel της συλλογής.',
+    glossaryVariables: 'Τα πεδία',
+    glossaryVariable: 'Πεδίο',
+    glossaryType: 'Τύπος',
+    glossaryPanelTerms: 'Πώς διαβάζεται το πάνελ',
+    glossaryTerm: 'Όρος',
+    glossaryMeaning: 'Σημασία',
+    loadingStatistics: 'Φόρτωση…',
+    statisticsLoadError: 'Τα στοιχεία δεν φόρτωσαν.',
+    retry: 'Δοκιμάστε ξανά',
+};
+
+// Greek text of the shared map legend.
+const LEGEND_TEXT = {
+    displaySettings: 'Χρώματα του χάρτη',
+    displayTitle: 'Χρώματα του χάρτη',
+    colourBy: 'Χρώμα κατά',
+    defaultScheme: 'Ένα χρώμα για όλα',
+    defaultNote: 'Όλα τα τραγούδια με το ίδιο χρώμα.',
+    categoricalNote: 'Κάθε τιμή έχει δικό της χρώμα· οι πιο σπάνιες ενώνονται.',
+    records: 'Τραγούδια',
+    recordsSubtitle: 'τραγούδια',
+    apply: 'Εφαρμογή',
+    cancel: 'Άκυρο',
+    closeDisplay: 'Κλείσιμο',
+    classes: 'Κλάσεις',
+    class: 'Κλάση',
+    colour: 'Χρώμα',
+    colourFor: 'Χρώμα για',
+    classTable: 'Χρώματα και πλήθη',
+    hideClass: 'Απόκρυψη στον χάρτη',
+    showClass: 'Εμφάνιση στον χάρτη',
+    noClasses: 'Δεν υπάρχουν κλάσεις.',
+    variables: 'Πεδία',
+    grouping: 'Ομαδοποίηση',
+    boundaries: 'Όρια κλάσεων',
+    classSpan: 'Εύρος κλάσης',
+    checkSettings: 'Ελέγξτε τις ρυθμίσεις.',
+};
 const SONG_ID = /^[A-Za-z0-9_-]{12}$/;
 const TURNSTILE_WAIT_MS = 15000;
 
@@ -54,7 +148,10 @@ async function getJson(url) {
 class SongsMapApp {
     constructor() {
         this.songs = [];
+        this.records = [];
         this.visible = [];
+        this.atlas = null;
+        this.mapLegend = null;
         this.placesByCode = new Map();
         this.config = null;
         this.details = new Map();
@@ -73,6 +170,9 @@ class SongsMapApp {
             this.config = config;
             this.songs = data.songs;
             this.placesByCode = new Map(data.places.map(place => [place.code, place]));
+            this.records = data.songs.map(song => this.recordOf(song));
+            this.visible = this.records.slice();
+            this.initAtlas();
             this.applyFilters({ fit: true });
             const id = window.location.hash.slice(1);
             if (SONG_ID.test(id)) this.openSong(id);
@@ -102,9 +202,30 @@ class SongsMapApp {
             showCoverageOnHover: false,
             zoomToBoundsOnClick: true,
             maxClusterRadius: 60,
-            iconCreateFunction: cluster => window.NkuaWebGISMap.createCategoryClusterIcon(cluster, [SONG_CATEGORY]),
+            iconCreateFunction: cluster => window.NkuaWebGISMap.createCategoryClusterIcon(cluster, this.legendCategories()),
         });
         this.map.addLayer(this.cluster);
+        // The shared legend: song count, colours by any variable, coordinates and scale.
+        this.mapLegend = window.NkuaWebGISDisplay?.create(this.map, {
+            storageKey: 'taxidi-display-v1',
+            locale: 'el',
+            text: LEGEND_TEXT,
+            title: 'Τραγούδια',
+            subtitle: '',
+            defaultLabel: 'Στον χάρτη',
+            ariaLabel: 'Υπόμνημα του χάρτη',
+            categories: [SONG_CATEGORY],
+            classify: () => SONG_CATEGORY,
+            onChange: () => this.renderMarkers(),
+        }) ?? null;
+        // The shared coordinate readout labels its values in English.
+        const [latLabel, lngLabel] = document.querySelectorAll('.coord-label');
+        if (latLabel) latLabel.textContent = 'Πλάτος';
+        if (lngLabel) lngLabel.textContent = 'Μήκος';
+    }
+
+    legendCategories() {
+        return this.mapLegend ? this.mapLegend.categories() : [SONG_CATEGORY];
     }
 
     // The region polygons as PMTiles, drawn by MapLibre above the basemap and below the markers.
@@ -118,12 +239,12 @@ class SongsMapApp {
             const archive = new pmtiles.PMTiles(new ChunkedSource(`/data/${layer.source}/`, `taxidi-${layer.source}`));
             protocol.add(archive);
             style.sources[layer.source] = { type: 'vector', url: `pmtiles://taxidi-${layer.source}` };
-            style.layers.push(
-                { id: `${layer.source}-fill`, type: 'fill', source: layer.source, 'source-layer': layer.source,
-                    layout: { visibility }, paint: { 'fill-color': layer.color, 'fill-opacity': 0.05 } },
-                { id: `${layer.source}-line`, type: 'line', source: layer.source, 'source-layer': layer.source,
-                    layout: { visibility }, paint: { 'line-color': layer.color, 'line-width': layer.width } },
-            );
+            const paint = { 'line-color': layer.color, 'line-width': layer.width, 'line-opacity': layer.opacity };
+            if (layer.dash) paint['line-dasharray'] = layer.dash;
+            style.layers.push({
+                id: `${layer.source}-line`, type: 'line', source: layer.source, 'source-layer': layer.source,
+                layout: { visibility, 'line-join': 'round' }, paint,
+            });
         }
         const pane = this.map.createPane('regions');
         pane.style.zIndex = '350';
@@ -143,7 +264,7 @@ class SongsMapApp {
 
     setRegionVisibility(outlines, source, visible) {
         const gl = typeof outlines.getMaplibreMap === 'function' ? outlines.getMaplibreMap() : null;
-        if (gl) setLayerVisibility(gl, [`${source}-fill`, `${source}-line`], visible);
+        if (gl) setLayerVisibility(gl, [`${source}-line`], visible);
     }
 
     placeOf(song) {
@@ -153,15 +274,17 @@ class SongsMapApp {
     renderMarkers({ fit = false } = {}) {
         this.cluster.clearLayers();
         const markers = [];
-        for (const song of this.visible) {
+        const shown = this.mapLegend ? this.mapLegend.visible(this.visible) : this.visible;
+        for (const song of shown) {
             const place = this.placeOf(song);
             if (!place) continue;
+            const category = this.mapLegend ? this.mapLegend.classify(song) : SONG_CATEGORY;
             const marker = L.marker([place.lat, place.lon], {
-                icon: window.NkuaWebGISMap.createCategoryMarkerIcon(SONG_CATEGORY),
+                icon: window.NkuaWebGISMap.createCategoryMarkerIcon(category),
                 title: song.titlos,
                 alt: song.titlos,
             });
-            marker._mapCategory = SONG_CATEGORY.key;
+            marker._mapCategory = category.key;
             marker.bindTooltip(this.tooltipHtml(song, place), {
                 direction: 'top',
                 offset: [0, -10],
@@ -174,6 +297,7 @@ class SongsMapApp {
         this.cluster.addLayers(markers);
         const bounds = this.cluster.getBounds();
         if (fit && bounds.isValid()) this.map.fitBounds(bounds.pad(0.3), { maxZoom: 12 });
+        this.mapLegend?.update(this.visible.filter(song => this.placeOf(song)));
     }
 
     tooltipHtml(song, place) {
@@ -199,57 +323,73 @@ class SongsMapApp {
 
     // ----- Filters, search, statistics -----
 
-    readFilters() {
-        const filters = {};
-        for (const filter of FILTERS) {
-            const value = document.getElementById(filter.id).value;
-            if (value) filters[filter.key] = value;
-        }
-        return filters;
+    // A song with the place fields the panels filter and count on; songs without place get the value «Χωρίς τόπο».
+    recordOf(song) {
+        const place = this.placeOf(song);
+        return {
+            ...song,
+            place_key: place ? place.code : NO_PLACE,
+            topos: place ? place.topos : null,
+            ypoperioche: place ? place.ypoperioche : null,
+            perioche: place ? place.perioche : null,
+        };
+    }
+
+    atlasFields() {
+        const placeNames = { [NO_PLACE]: 'Χωρίς τόπο' };
+        for (const place of this.placesByCode.values()) placeNames[place.code] = place.topos;
+        return FIELD_DEFS.map(field => (field.key === 'place' ? { ...field, valueLabels: placeNames } : { ...field }));
+    }
+
+    // The filter and statistics panels shared by the team's webgis (NkuaWebGISUI), as on the other sites.
+    initAtlas() {
+        const ui = window.NkuaWebGISUI;
+        if (!ui?.createAtlasInterface) return;
+        const fields = this.atlasFields();
+        this.atlas = ui.createAtlasInterface({
+            locale: 'el',
+            text: PANEL_TEXT,
+            enableAdvancedQuery: false,
+            getRecords: () => this.visible,
+            getOptions: field => uniqueValues(this.records, field.dataField),
+            onApply: () => this.applyFilters(),
+            filterFields: fields,
+            statisticsFields: fields.map(field => ({ ...field, type: 'categorical', maxItems: 12 })),
+            statisticsRecordLabel: record => record.titlos,
+            statisticsRecordMeta: record => [record.topos || 'Χωρίς τόπο', record.kategoria].filter(Boolean).join(' · '),
+            onStatisticsRecordSelect: record => this.openRecord(record),
+        });
+        this.mapLegend?.attach(this.atlas);
+    }
+
+    activeFilters() {
+        const ui = window.NkuaWebGISUI;
+        return FIELD_DEFS.map(field => [
+            field.dataField,
+            ui ? ui.parseFilterValue(ui.readFilterInput(document.getElementById(field.inputId))) : [],
+        ]);
     }
 
     applyFilters({ fit = false } = {}) {
-        const filters = this.readFilters();
-        this.visible = filterSongs(this.songs, this.placesByCode, filters, '');
-        this.renderFilterOptions(filters);
+        const active = this.activeFilters();
+        this.visible = matchFilters(this.records, active);
         this.renderMarkers({ fit });
-        this.renderNoPlace();
-        this.renderStatistics();
+        this.atlas?.setRecords(this.visible);
         this.renderSearch();
-        const active = Object.keys(filters).length;
-        document.getElementById('mobile-filters-toggle').textContent = active ? `Φίλτρα (${active})` : 'Φίλτρα';
+        const count = active.reduce((sum, [, values]) => sum + values.length, 0);
+        document.getElementById('mobile-filters-toggle').textContent = count ? `Φίλτρα (${count})` : 'Φίλτρα';
     }
 
-    // Each list offers the values found under the other filters.
-    renderFilterOptions(filters) {
-        for (const filter of FILTERS) {
-            const others = { ...filters };
-            delete others[filter.key];
-            const options = this.optionsFor(filter.key, filterSongs(this.songs, this.placesByCode, others, ''));
-            const current = filters[filter.key] ?? '';
-            if (current && !options.some(option => option.value === current)) {
-                options.push({ value: current, label: this.labelFor(filter.key, current) });
-            }
-            const select = document.getElementById(filter.id);
-            select.replaceChildren(new Option(filter.all, ''), ...options.map(option => new Option(option.label, option.value)));
-            select.value = current;
-            select.classList.toggle('has-value', Boolean(current));
-        }
+    clearFilters() {
+        for (const field of FIELD_DEFS) window.NkuaWebGISUI?.writeFilterInput(document.getElementById(field.inputId), '');
+        this.applyFilters({ fit: true });
+        this.atlas?.filterPanel.render();
     }
 
-    optionsFor(key, songs) {
-        if (key === 'place_code') {
-            const codes = new Set(songs.map(song => song.place_code).filter(Boolean));
-            return [...codes].map(code => this.placesByCode.get(code)).filter(Boolean)
-                .sort((a, b) => a.topos.localeCompare(b.topos, 'el'))
-                .map(place => ({ value: place.code, label: place.topos }));
-        }
-        const items = key === 'perioche' || key === 'ypoperioche' ? songs.map(song => this.placeOf(song)).filter(Boolean) : songs;
-        return uniqueValues(items, key).map(value => ({ value, label: value }));
-    }
-
-    labelFor(key, value) {
-        return key === 'place_code' ? this.placesByCode.get(value)?.topos ?? value : value;
+    openRecord(record) {
+        const place = this.placeOf(record);
+        if (place) this.map.setView([place.lat, place.lon], Math.max(this.map.getZoom(), 12));
+        this.openSong(record.id);
     }
 
     resultButton(song) {
@@ -264,25 +404,21 @@ class SongsMapApp {
         meta.className = 'search-result-meta';
         meta.textContent = [place ? place.topos : 'Χωρίς τόπο', song.kategoria].filter(Boolean).join(' · ');
         button.append(name, meta);
-        button.addEventListener('click', () => {
-            if (place) this.map.setView([place.lat, place.lon], Math.max(this.map.getZoom(), 12));
-            this.openSong(song.id);
-        });
+        button.addEventListener('click', () => this.openRecord(song));
         return button;
     }
 
-    renderNoPlace() {
-        const songs = this.visible.filter(song => !this.placeOf(song));
-        document.getElementById('no-place-section').classList.toggle('hidden', songs.length === 0);
-        document.getElementById('no-place-list').replaceChildren(...songs.map(song => this.resultButton(song)));
-    }
-
+    // Without a query the search tab lists the songs that have no place on the map.
     renderSearch() {
         const query = document.getElementById('global-search-input').value.trim();
         const results = document.getElementById('global-search-results');
         if (!query) {
-            results.replaceChildren();
-            results.classList.add('hidden');
+            const withoutPlace = this.visible.filter(song => !this.placeOf(song));
+            results.classList.toggle('hidden', withoutPlace.length === 0);
+            const title = document.createElement('h2');
+            title.className = 'no-place-title';
+            title.textContent = 'Χωρίς τόπο';
+            results.replaceChildren(...(withoutPlace.length ? [title, ...withoutPlace.map(song => this.resultButton(song))] : []));
             return;
         }
         results.classList.remove('hidden');
@@ -295,31 +431,6 @@ class SongsMapApp {
             return;
         }
         results.replaceChildren(...matches.slice(0, 50).map(song => this.resultButton(song)));
-    }
-
-    renderStatistics() {
-        const places = new Set(this.visible.map(song => song.place_code).filter(Boolean)).size;
-        const categories = new Set(this.visible.map(song => song.kategoria).filter(Boolean)).size;
-        window.NkuaWebGISUI?.renderStatistics({
-            containerId: 'stats-tab',
-            records: this.visible,
-            field: 'kategoria',
-            locale: 'el',
-            maxItems: 12,
-            figureTitle: 'Τραγούδια ανά κατηγορία',
-            axisLabel: 'Κατηγορία',
-            countLabel: 'Πλήθος τραγουδιών',
-            emptyLabel: 'Κανένα τραγούδι με αυτά τα φίλτρα',
-            otherLabel: 'Άλλες',
-            summaryRows: [
-                { label: 'Τραγούδια της συλλογής', value: this.songs.length },
-                { label: 'Τραγούδια με τα φίλτρα', value: this.visible.length },
-                { label: 'Τόποι', value: places },
-                { label: 'Κατηγορίες', value: categories },
-            ],
-        });
-        const sample = document.querySelector('#stats-tab .stats-sample');
-        if (sample) sample.textContent = `${this.visible.length.toLocaleString('el')} τραγούδια`;
     }
 
     // ----- One song at a time, after Turnstile -----
@@ -587,13 +698,7 @@ class SongsMapApp {
     }
 
     initEvents() {
-        for (const filter of FILTERS) {
-            document.getElementById(filter.id).addEventListener('change', () => this.applyFilters());
-        }
-        document.getElementById('clear-filters').addEventListener('click', () => {
-            for (const filter of FILTERS) document.getElementById(filter.id).value = '';
-            this.applyFilters({ fit: true });
-        });
+        document.getElementById('clear-filters').addEventListener('click', () => this.clearFilters());
         document.getElementById('global-search-input').addEventListener('input', () => this.renderSearch());
         document.querySelectorAll('.tab-button').forEach(button => {
             button.addEventListener('click', () => this.showTab(button.dataset.tab));
