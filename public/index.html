@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="robots" content="noindex">
+    <title>Ταξίδι στην παράδοση</title>
+    <meta name="description" content="Παραδοσιακά τραγούδια στον χάρτη, με τους στίχους, τις ηχογραφήσεις και τον τόπο τους.">
+    <!-- The preview when the link is shared. The addresses are absolute and change with the site's own domain. -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="el_GR">
+    <meta property="og:site_name" content="Ταξίδι στην παράδοση">
+    <meta property="og:title" content="Ταξίδι στην παράδοση">
+    <meta property="og:description" content="Παραδοσιακά τραγούδια στον χάρτη, με τους στίχους, τις ηχογραφήσεις και τον τόπο τους.">
+    <meta property="og:url" content="https://taxidi-stin-paradosi.gmel-gr.workers.dev/">
+    <meta property="og:image" content="https://taxidi-stin-paradosi.gmel-gr.workers.dev/social.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ο κατάλογος των τραγουδιών δίπλα στον χάρτη με τα χωριά της συλλογής">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Ταξίδι στην παράδοση">
+    <meta name="twitter:description" content="Παραδοσιακά τραγούδια στον χάρτη, με τους στίχους, τις ηχογραφήσεις και τον τόπο τους.">
+    <meta name="twitter:image" content="https://taxidi-stin-paradosi.gmel-gr.workers.dev/social.jpg">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=GFS+Neohellenic:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Ysabeau+Office:wght@400;700&text=0123456789&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+    <a class="skip-link" href="#index">Μετάβαση στον κατάλογο των τραγουδιών</a>
+
+    <div class="app" id="app">
+        <aside class="sheet" id="sheet" aria-label="Τα τραγούδια">
+            <header class="sheet-head">
+                <button class="sheet-handle" id="sheet-handle" type="button" aria-expanded="false" aria-controls="sheet-body">
+                    <span class="sheet-handle-bar" aria-hidden="true"></span>
+                    <span class="sr-only">Κατάλογος των τραγουδιών</span>
+                </button>
+                <h1 class="title">Ταξίδι στην παράδοση</h1>
+                <p class="rubric counts" id="counts" aria-live="polite">&nbsp;</p>
+            </header>
+
+            <div class="sheet-body" id="sheet-body">
+                <div class="tools">
+                    <div class="search">
+                        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                            <path d="m15.5 15.5 5 5"></path>
+                        </svg>
+                        <label class="sr-only" for="search">Αναζήτηση τίτλου ή τόπου</label>
+                        <input id="search" class="search-input" type="search" placeholder="Τίτλος ή τόπος" autocomplete="off" spellcheck="false">
+                    </div>
+
+                    <div class="facets" role="group" aria-label="Φίλτρα">
+                        <button class="facet" type="button" data-field="place_key" aria-expanded="false" aria-controls="facet-panel">Τόπος</button>
+                        <button class="facet" type="button" data-field="kategoria" aria-expanded="false" aria-controls="facet-panel">Κατηγορία</button>
+                        <button class="facet" type="button" data-field="rythmos" aria-expanded="false" aria-controls="facet-panel">Ρυθμός</button>
+                        <button class="facet" type="button" data-field="choros" aria-expanded="false" aria-controls="facet-panel">Χορός</button>
+                    </div>
+                    <div class="facet-panel" id="facet-panel" hidden></div>
+                    <div class="chosen" id="chosen" hidden></div>
+                </div>
+
+                <nav class="index" id="index" aria-label="Κατάλογος των τραγουδιών" tabindex="-1">
+                    <p class="index-note" role="status">Φόρτωση των τραγουδιών…</p>
+                </nav>
+
+                <footer class="sheet-foot">
+                    <h2 class="sr-only">Συντελεστές</h2>
+                    <ul class="credits">
+                        <li class="credit">
+                            <img class="credit-photo" src="/team/evangelos-spyrou.webp" alt="" width="30" height="30" decoding="async">
+                            <span class="credit-head">
+                                <a class="credit-name" href="mailto:evspyrou@geol.uoa.gr" title="evspyrou@geol.uoa.gr">Ευάγγελος Σπύρου</a>
+                                <span class="info info-above credit-info">
+                                    <button class="info-button" type="button" aria-expanded="false" aria-controls="info-spyrou" aria-label="Για τον Ευάγγελο Σπύρου"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5M12 7.6v.1"></path></svg></button>
+                                    <span class="info-panel" id="info-spyrou">
+                                        <a class="info-logo-link" href="https://www.uoa.gr/" target="_blank" rel="noopener noreferrer" title="uoa.gr"><img class="info-logo" src="/team/nkua-190-el.webp" alt="Εθνικό και Καποδιστριακό Πανεπιστήμιο Αθηνών, 190 χρόνια" width="240" height="48" loading="lazy" decoding="async"></a>
+                                        <span class="info-text">Γεωλόγος και ερευνητής στο Εθνικό και Καποδιστριακό Πανεπιστήμιο Αθηνών.</span>
+                                    </span>
+                                </span>
+                            </span>
+                            <span class="credit-role">Δημιουργία και επιμέλεια δεδομένων</span>
+                        </li>
+                        <li class="credit">
+                            <img class="credit-photo" src="/team/alexandros-liaskos.webp" alt="" width="30" height="30" decoding="async">
+                            <span class="credit-head">
+                                <a class="credit-name" href="mailto:alexliaskos@geol.uoa.gr" title="alexliaskos@geol.uoa.gr">Αλέξανδρος Λιάσκος</a>
+                                <span class="info info-above credit-info">
+                                    <button class="info-button" type="button" aria-expanded="false" aria-controls="info-liaskos" aria-label="Για τον Αλέξανδρο Λιάσκο"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5M12 7.6v.1"></path></svg></button>
+                                    <span class="info-panel" id="info-liaskos">
+                                        <a class="info-logo-link" href="https://www.uoa.gr/" target="_blank" rel="noopener noreferrer" title="uoa.gr"><img class="info-logo" src="/team/nkua-190-el.webp" alt="Εθνικό και Καποδιστριακό Πανεπιστήμιο Αθηνών, 190 χρόνια" width="240" height="48" loading="lazy" decoding="async"></a>
+                                        <span class="info-text">Γεωλόγος και ερευνητής στο Εθνικό και Καποδιστριακό Πανεπιστήμιο Αθηνών.</span>
+                                    </span>
+                                </span>
+                            </span>
+                            <span class="credit-role">Ανάπτυξη ιστοσελίδας</span>
+                        </li>
+                    </ul>
+                    <div class="legal">
+                        <span>© 2026 Ταξίδι στην παράδοση</span>
+                        <span class="info info-above">
+                            <button class="info-button" type="button" aria-expanded="false" aria-controls="legal-info" aria-label="Δικαιώματα, όροι και απόρρητο"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5M12 7.6v.1"></path></svg></button>
+                            <span class="info-panel" id="legal-info">
+                                <span class="info-text">Η εξαγωγή και η επαναχρησιμοποίηση του περιεχομένου απαγορεύονται (άρθρο 45Α ν. 2121/1993).</span>
+                                <span class="info-text">Οι ηχογραφήσεις είναι βίντεο του YouTube και ανήκουν στους δημιουργούς τους. Προβάλλονται με το πρόγραμμα αναπαραγωγής του YouTube και με την αναπαραγωγή τους δέχεστε τους <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Όρους Παροχής Υπηρεσιών του YouTube</a>. Το YouTube μπορεί να αποθηκεύσει cookies στη συσκευή σας και να προβάλει διαφημίσεις, σύμφωνα με την <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Πολιτική Απορρήτου της Google</a>.</span>
+                            </span>
+                        </span>
+                    </div>
+                </footer>
+            </div>
+        </aside>
+
+        <main class="stage">
+            <div id="map" class="map" role="region" aria-label="Χάρτης των τόπων των τραγουδιών"></div>
+        </main>
+    </div>
+
+    <dialog class="folio-layer" id="folio-layer" aria-labelledby="folio-title">
+        <article class="folio" id="folio" tabindex="-1">
+            <div class="folio-bar">
+                <button class="icon-button" id="folio-prev" type="button" aria-label="Προηγούμενο τραγούδι">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 6-6 6 6 6"></path></svg>
+                </button>
+                <button class="icon-button" id="folio-next" type="button" aria-label="Επόμενο τραγούδι">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6"></path></svg>
+                </button>
+                <button class="icon-button" id="folio-close" type="button" aria-label="Κλείσιμο του τραγουδιού">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+                </button>
+            </div>
+            <header class="folio-head" id="folio-head"></header>
+            <div class="turnstile-box" id="turnstile-box"></div>
+            <div class="folio-body" id="folio-body"></div>
+        </article>
+    </dialog>
+
+    <div class="banner" id="banner" role="alert" hidden>
+        <p class="banner-text" id="banner-text"></p>
+        <button class="icon-button" id="banner-close" type="button" aria-label="Κλείσιμο του μηνύματος">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js" integrity="sha384-pbKNZbDshUsLnZMIVsn/t+j3xEY9PGfuX5Z22l5rcy/obXz3EwaMx1F5d9sRsJMn" crossorigin="anonymous"></script>
+    <script id="turnstile-script" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+    <script type="module" src="/app.js"></script>
+</body>
+</html>

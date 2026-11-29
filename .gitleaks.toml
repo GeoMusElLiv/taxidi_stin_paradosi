@@ -1,0 +1,5 @@
+# Settings of the secret scan (gitleaks): the default rules.
+title = "Secret scan of Ταξίδι στην παράδοση"
+
+[extend]
+useDefault = true

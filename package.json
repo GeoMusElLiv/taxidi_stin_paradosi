@@ -1,0 +1,32 @@
+{
+  "name": "taxidi-stin-paradosi",
+  "version": "1.0.0",
+  "description": "WebGIS Ταξίδι στην παράδοση",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "types": "wrangler types"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GeoMusElLiv/taxidi_stin_paradosi.git"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/GeoMusElLiv/taxidi_stin_paradosi/issues"
+  },
+  "homepage": "https://github.com/GeoMusElLiv/taxidi_stin_paradosi#readme",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  },
+  "private": true
+}
