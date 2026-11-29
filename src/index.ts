@@ -1,5 +1,5 @@
 import { apiError, json, noContent } from "./http";
-import { allowed, type Limiter } from "./limits";
+import { allowed, limitKey, type Limiter } from "./limits";
 import { issueSession, readSession, verifyTurnstile } from "./session";
 import { getSong, listSongs } from "./songs";
 
@@ -39,17 +39,18 @@ export function createHandler(deps: Deps) {
   return async (request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> => {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    const ip = clientIp(request);
+    const ip = clientIp(request); // the full address goes to Turnstile
+    const ipKey = limitKey(ip); // the limits count an IPv6 address by its /64
     const limiters = deps.limiters(env);
 
     if (request.method === "GET" && (url.pathname === "/api/songs" || url.pathname === "/api/config")) {
-      if (!(await allowed([[limiters.api, ip]]))) return tooMany();
+      if (!(await allowed([[limiters.api, ipKey]]))) return tooMany();
       if (url.pathname === "/api/config") return json({ turnstileSiteKey: env.TURNSTILE_SITE_KEY });
       return json(await listSongs(env.DB), { headers: { "Cache-Control": "private, max-age=300" } });
     }
 
     if (request.method === "POST" && url.pathname === "/api/session") {
-      if (!(await allowed([[limiters.api, ip]]))) return tooMany();
+      if (!(await allowed([[limiters.api, ipKey]]))) return tooMany();
       const token = await readToken(request);
       if (token === null) return apiError(400, "bad_request");
       if (!(await deps.verifyTurnstile(env.TURNSTILE_SECRET, token, ip))) return apiError(403, "turnstile");
@@ -61,7 +62,7 @@ export function createHandler(deps: Deps) {
     if (songPath) {
       const session = await readSession(env.SESSION_KEY, request.headers.get("Cookie"), deps.now());
       // Requests without a session count against the address too.
-      const pairs: Array<[Limiter, string]> = [[limiters.ip, ip]];
+      const pairs: Array<[Limiter, string]> = [[limiters.ip, ipKey]];
       if (session) pairs.push([limiters.session, session.sid]);
       if (!(await allowed(pairs))) return tooMany();
       if (!session) return apiError(401, "session");

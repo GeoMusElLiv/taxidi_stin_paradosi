@@ -201,6 +201,46 @@ export function sourcesToHtml(s) {
   return html.replace(/\r?\n/g, "<br>");
 }
 
+/**
+ * Adds a layer to a Leaflet map. When the layer fails to start (MapLibre without WebGL), it removes the
+ * handlers Leaflet had already attached, so that panning and zooming keep working without the layer.
+ * @param {{ off: Function, removeLayer: Function }} map
+ * @param {{ addTo: Function, getEvents?: Function }} layer
+ * @returns {boolean} whether the layer was added
+ */
+export function addLayerOrDiscard(map, layer) {
+  try {
+    layer.addTo(map);
+    return true;
+  } catch {
+    if (typeof layer.getEvents === "function") map.off(layer.getEvents(), layer);
+    try {
+      map.removeLayer(layer);
+    } catch {
+      // the layer never finished starting
+    }
+    return false;
+  }
+}
+
+/**
+ * Shows or hides MapLibre layers. It applies at once whenever the style is loaded (also while tiles are still
+ * loading, when isStyleLoaded() is false), and waits for the style only when it has not loaded yet.
+ * @param {{ setLayoutProperty: Function, once: Function }} gl
+ * @param {string[]} ids
+ * @param {boolean} visible
+ */
+export function setLayerVisibility(gl, ids, visible) {
+  const apply = () => {
+    for (const id of ids) gl.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
+  };
+  try {
+    apply();
+  } catch {
+    gl.once("load", apply);
+  }
+}
+
 /** What the visitor reads when a request fails. @param {number} status @returns {string} */
 export function messageFor(status) {
   switch (status) {

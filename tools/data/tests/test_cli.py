@@ -53,6 +53,14 @@ def test_cli_returns_1_without_excel(tmp_path):
     assert not (out / "data.sql").exists()
 
 
+def test_cli_returns_1_when_the_workbooks_hold_no_songs(tmp_path):
+    """A sheet with only its header row would also give a data.sql that only deletes."""
+    data = make_data_dir(tmp_path, [])
+    out = tmp_path / "build"
+    assert main(["--data-dir", str(data), "--out", str(out), "--public-data", str(tmp_path / "public")]) == 1
+    assert not (out / "data.sql").exists()
+
+
 def test_cli_reports_kodikos_in_two_files(tmp_path):
     data = make_data_dir(tmp_path, [song()])
     shutil.copy(data / "songs" / "δοκιμή.xlsx", data / "songs" / "δεύτερο.xlsx")

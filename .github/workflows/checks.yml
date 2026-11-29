@@ -39,7 +39,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: python3 tools/check_no_data.py
+        with:
+          fetch-depth: 0
+      - name: Files of this commit
+        run: python3 tools/check_no_data.py
+      - name: Files of every commit (a deleted file stays in the history)
+        run: python3 tools/check_no_data.py --history
 
   secrets:
     name: Secret scan

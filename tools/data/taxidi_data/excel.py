@@ -29,6 +29,9 @@ def read_songs(path: Path, sheet: str = "Τραγούδια") -> tuple[list[dict
     issues: list[Issue] = []
     workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
     try:
+        if sheet not in workbook.sheetnames:
+            issues.append(Issue("error", path.name, "", f"Λείπει το φύλλο «{sheet}»"))
+            return [], issues
         rows_iter = workbook[sheet].iter_rows(values_only=True)
         header = [clean_value(h) for h in next(rows_iter, ())]
         missing = [c for c in COLUMNS if c not in header]

@@ -42,6 +42,8 @@ def main(argv: list[str] | None = None) -> int:
             if kodikos and other != xlsx.name:
                 issues.append(Issue("error", kodikos, "Kodikos", f"Ο κωδικός υπάρχει και στο {other}"))
         rows += file_rows
+    if workbooks and not rows:  # an empty sheet would also give a data.sql that only deletes
+        issues.append(Issue("error", str(data / "songs"), "", "Τα αρχεία Excel δεν έχουν τραγούδια"))
 
     places, place_issues = load_places(data / "shp", data / "places_names.csv")
     issues += place_issues

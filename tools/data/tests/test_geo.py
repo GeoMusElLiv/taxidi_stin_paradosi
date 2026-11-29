@@ -112,6 +112,14 @@ def test_pmtiles_has_no_simplification_at_max_zoom(tmp_path):
 
 
 @needs_tippecanoe
+def test_pmtiles_refuses_tiles_with_lowered_detail(tmp_path):
+    """tippecanoe lowers the detail of a tile above its size limit; that would alter the polygons."""
+    gdf = gpd.GeoDataFrame({"perioche": ["Περιοχή Α"]}, geometry=[circle()], crs="EPSG:4326")
+    with pytest.raises(ValueError, match="detail"):
+        write_pmtiles(gdf, "test", tmp_path / "small.pmtiles", tmp_path / "geo", maxzoom=13, max_tile_bytes=60)
+
+
+@needs_tippecanoe
 def test_pmtiles_over_limit_raises(tmp_path):
     gdf = gpd.GeoDataFrame({"perioche": ["Περιοχή Α"]}, geometry=[circle()], crs="EPSG:4326")
     with pytest.raises(ValueError):

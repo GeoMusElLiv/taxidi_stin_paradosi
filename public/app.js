@@ -1,6 +1,7 @@
 // Ταξίδι στην παράδοση: the map of the songs, filters, search, statistics, and one song at a time.
 import { ChunkedSource } from './lib/chunks.js';
 import {
+    addLayerOrDiscard,
     escapeHtml,
     filterSongs,
     hostOf,
@@ -8,6 +9,7 @@ import {
     otherNames,
     paragraphsToHtml,
     parseAudio,
+    setLayerVisibility,
     sourcesToHtml,
     stanzasToHtml,
     uniqueValues,
@@ -127,11 +129,7 @@ class SongsMapApp {
         pane.style.zIndex = '350';
         pane.style.pointerEvents = 'none';
         const outlines = L.maplibreGL({ style, pane: 'regions', interactive: false, attribution: '' });
-        try {
-            outlines.addTo(this.map);
-        } catch (_error) {
-            return; // no WebGL: the map works without the outlines
-        }
+        if (!addLayerOrDiscard(this.map, outlines)) return; // no WebGL: the map works without the outlines
         const overlays = {};
         for (const layer of REGION_LAYERS) {
             const toggle = L.layerGroup();
@@ -145,12 +143,7 @@ class SongsMapApp {
 
     setRegionVisibility(outlines, source, visible) {
         const gl = typeof outlines.getMaplibreMap === 'function' ? outlines.getMaplibreMap() : null;
-        if (!gl) return;
-        const apply = () => {
-            for (const kind of ['fill', 'line']) gl.setLayoutProperty(`${source}-${kind}`, 'visibility', visible ? 'visible' : 'none');
-        };
-        if (gl.isStyleLoaded()) apply();
-        else gl.once('load', apply);
+        if (gl) setLayerVisibility(gl, [`${source}-fill`, `${source}-line`], visible);
     }
 
     placeOf(song) {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  addLayerOrDiscard,
   filterSongs,
+  setLayerVisibility,
   hostOf,
   messageFor,
   normalizeGreek,
@@ -131,6 +133,55 @@ describe("song details", () => {
     expect(paragraphsToHtml("Α.\nΒ.\n\nΓ & Δ.")).toBe("<p>Α.</p><p>Β.</p><p>Γ &amp; Δ.</p>");
     expect(paragraphsToHtml("  \n ")).toBe("");
     expect(paragraphsToHtml(null)).toBe("");
+  });
+});
+
+describe("map layers", () => {
+  it("addLayerOrDiscard removes what Leaflet attached when a layer fails to start", () => {
+    const calls: string[] = [];
+    const events = { zoomend: () => undefined };
+    const failing = {
+      addTo: () => {
+        throw new Error("no WebGL context");
+      },
+      getEvents: () => events,
+    };
+    const map = {
+      off: (handlers: unknown, context: unknown) => calls.push(`off ${handlers === events} ${context === failing}`),
+      removeLayer: () => {
+        calls.push("removeLayer");
+        throw new Error("the layer never finished starting");
+      },
+    };
+    expect(addLayerOrDiscard(map, failing)).toBe(false);
+    expect(calls).toEqual(["off true true", "removeLayer"]);
+    const working = { addTo: () => working };
+    expect(addLayerOrDiscard(map, working)).toBe(true);
+  });
+
+  it("setLayerVisibility applies while tiles load and waits when the style itself has not loaded", () => {
+    const applied: string[] = [];
+    let styleLoaded = true;
+    let onLoad: (() => void) | undefined;
+    const gl = {
+      isStyleLoaded: () => false, // false while any tile is loading
+      setLayoutProperty: (id: string, _name: string, value: string) => {
+        if (!styleLoaded) throw new Error("Style is not done loading");
+        applied.push(`${id}=${value}`);
+      },
+      once: (_event: string, listener: () => void) => {
+        onLoad = listener;
+      },
+    };
+    setLayerVisibility(gl, ["regions-fill", "regions-line"], false);
+    expect(applied).toEqual(["regions-fill=none", "regions-line=none"]);
+    applied.length = 0;
+    styleLoaded = false;
+    setLayerVisibility(gl, ["regions-fill"], true);
+    expect(applied).toEqual([]);
+    styleLoaded = true;
+    onLoad?.();
+    expect(applied).toEqual(["regions-fill=visible"]);
   });
 });
 

@@ -57,4 +57,21 @@ describe("API limit", () => {
     expect([...api.calls.keys()]).toEqual(["203.0.113.7"]);
     expect((await call("198.51.100.2")).status).toBe(200);
   });
+
+  it("counts the addresses of one IPv6 /64 network together", async () => {
+    const api = fakeLimiter(30);
+    const handle = createHandler({
+      ...defaultDeps,
+      limiters: () => ({ api, ip: fakeLimiter(1000), session: fakeLimiter(1000) }),
+    });
+    const call = async (ip: string) =>
+      handle(new Request("http://example.com/api/songs", { headers: { "CF-Connecting-IP": ip } }), env, createExecutionContext());
+    for (let i = 1; i <= 30; i++) {
+      const response = await call(`2001:db8:1:2::${i.toString(16)}`);
+      expect(response.status).toBe(200);
+      await response.arrayBuffer();
+    }
+    expect((await call("2001:db8:1:2:ffff:ffff:ffff:ffff")).status).toBe(429);
+    expect([...api.calls.keys()]).toEqual(["2001:db8:1:2::/64"]);
+  });
 });

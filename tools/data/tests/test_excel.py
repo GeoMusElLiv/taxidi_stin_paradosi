@@ -14,6 +14,17 @@ def test_clean_value_cases():
     assert clean_value(3) == "3"
 
 
+def test_missing_sheet_is_an_error_not_a_crash(tmp_path):
+    import openpyxl
+    workbook = openpyxl.Workbook()
+    workbook.active.title = "Φύλλο1"
+    path = tmp_path / "other.xlsx"
+    workbook.save(path)
+    rows, issues = read_songs(path)
+    assert rows == []
+    assert len(errors(issues)) == 1 and "Τραγούδια" in errors(issues)[0].message
+
+
 def test_reads_only_named_sheet(make_workbook):
     rows, issues = read_songs(make_workbook([song(), song(Kodikos="ΔΟΚ2-Γδε", **{"Auxon Arithmos": 2, "Katalexe": "Γδε"})]))
     assert len(rows) == 2 and errors(issues) == []

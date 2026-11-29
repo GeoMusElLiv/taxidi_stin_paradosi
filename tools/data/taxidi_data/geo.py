@@ -13,7 +13,9 @@ RENAME = {"Area": "perioche", "Subarea": "ypoperioche", "Island": "nesos", "Area
 # Same size as ChunkedSource in public/lib/chunks.js.
 CHUNK_SIZE = 64 * 1024
 TIPPECANOE_OPTIONS = ("--extra-detail=13", "--simplify-only-low-zooms", "--no-simplification-of-shared-nodes",
-                      "--no-tiny-polygon-reduction-at-maximum-zoom", "--force", "--quiet")
+                      "--no-tiny-polygon-reduction-at-maximum-zoom", "--force")
+# tippecanoe reports each tile it had to rebuild with less detail to fit its size limit (not with --quiet).
+LOWERED_DETAIL = re.compile(r"tile (\d+/\d+/\d+) size is \d+ with detail \d+")
 
 
 def _polygonal(geom):
@@ -55,20 +57,27 @@ def to_tool_path(p: Path, via_wsl: bool) -> str:
 
 
 def write_pmtiles(gdf: gpd.GeoDataFrame, layer: str, out_path: Path, work_dir: Path, maxzoom: int = 13,
-                  max_bytes: int = 25 * 1024 * 1024) -> int:
+                  max_bytes: int = 25 * 1024 * 1024, max_tile_bytes: int | None = None) -> int:
     work_dir.mkdir(parents=True, exist_ok=True)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     geojson = work_dir / f"{layer}.geojson"
     gdf.to_file(geojson, driver="GeoJSON", engine="pyogrio", layer_options={"COORDINATE_PRECISION": 7})
     command = tippecanoe_command()
     via_wsl = command[0] == "wsl"
+    tile_limit = [f"--maximum-tile-bytes={max_tile_bytes}"] if max_tile_bytes else []
     run = subprocess.run(
         [*command, "-o", to_tool_path(out_path.resolve(), via_wsl), "-l", layer, f"-z{maxzoom}",
-         *TIPPECANOE_OPTIONS, to_tool_path(geojson.resolve(), via_wsl)],
+         *TIPPECANOE_OPTIONS, *tile_limit, to_tool_path(geojson.resolve(), via_wsl)],
         capture_output=True,
     )
+    log = run.stderr.decode("utf-8", "replace")
+    lowered = sorted(set(LOWERED_DETAIL.findall(log)))
+    if lowered:
+        out_path.unlink(missing_ok=True)
+        raise ValueError(f"tippecanoe lowered the detail of {len(lowered)} tiles to fit their size limit "
+                         f"(first {lowered[0]}), which would alter the polygons")
     if run.returncode != 0:
-        raise RuntimeError(f"tippecanoe failed: {run.stderr.decode('utf-8', 'replace')[-2000:]}")
+        raise RuntimeError(f"tippecanoe failed: {log[-2000:]}")
     size = out_path.stat().st_size
     if size > max_bytes:
         out_path.unlink()
