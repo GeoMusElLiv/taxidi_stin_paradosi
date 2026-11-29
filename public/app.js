@@ -27,6 +27,7 @@ import {
     sortByTitle,
     sourcesToHtml,
     splitInitial,
+    splitTail,
     splitNotice,
     stanzasToHtml,
     watchUrl,
@@ -1184,6 +1185,8 @@ class SongsApp {
             ['Γλώσσα', song.glossa ? escapeHtml(song.glossa) : ''],
         ].filter(([, value]) => value);
         const [copyright, rights] = splitNotice(song.notice);
+        // The copy icon follows the citation's last word and never wraps to a line of its own.
+        const [citeHead, citeTail] = splitTail(song.citation ?? '');
         const main = part('verses', 'Στίχοι', verses && `<div class="verses">${verses}</div>`, true)
             + part('story', 'Περιγραφή', story && `<div class="prose">${story}</div>`);
         const audio = parseAudio(song.pege_echou);
@@ -1196,14 +1199,8 @@ class SongsApp {
                     <section class="part part-about" aria-labelledby="part-cite">
                         ${facts.length ? `<dl class="about-list">${facts.map(([label, value]) => `
                             <div class="about-row"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>` : ''}
-                        <div class="cite-head">
-                            <h3 class="part-title" id="part-cite">Παραπομπή</h3>
-                            <button class="copy-button" type="button" id="copy-citation" aria-label="Αντιγραφή της παραπομπής" title="Αντιγραφή της παραπομπής">
-                                <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="1.5"></rect><path d="M15 5.5V4.5A1.5 1.5 0 0 0 13.5 3h-9A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15h1"></path></svg>
-                                <svg class="icon-done" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
-                            </button>
-                        </div>
-                        <p class="citation">${escapeHtml(song.citation)}</p>
+                        <h3 class="part-title" id="part-cite">Παραπομπή</h3>
+                        <p class="citation">${escapeHtml(citeHead)}<span class="cite-end">${escapeHtml(citeTail)}<button class="copy-button" type="button" id="copy-citation" aria-label="Αντιγραφή της παραπομπής" title="Αντιγραφή της παραπομπής"><svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="1.5"></rect><path d="M15 5.5V4.5A1.5 1.5 0 0 0 13.5 3h-9A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15h1"></path></svg><svg class="icon-done" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></button></span></p>
                         <p class="copy-status sr-only" role="status"></p>
                     </section>
                     <p class="folio-legal">

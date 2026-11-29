@@ -508,3 +508,18 @@ export function sheetSnap(y, velocity, closedY) {
   if (Math.abs(velocity) >= FLICK) return velocity < 0;
   return y < closedY / 2;
 }
+
+/**
+ * Splits off the end of a text so that an icon after it never sits alone on a line:
+ * the last word, or the last `n` characters of a long last word such as an address.
+ * @param {string} text
+ * @param {number} [n]
+ * @returns {[string, string]}
+ */
+export function splitTail(text, n = 6) {
+  const s = text.trimEnd();
+  const space = s.lastIndexOf(" ");
+  const word = s.slice(space + 1);
+  const cut = word.length > n ? s.length - n : space + 1;
+  return [s.slice(0, cut), s.slice(cut)];
+}

@@ -4,6 +4,7 @@ import {
   clampSheet,
   releaseVelocity,
   sheetSnap,
+  splitTail,
   facetCounts,
   filterSongs,
   groupByPlace,
@@ -420,5 +421,24 @@ describe("the sheet on phones, dragged by its head", () => {
   it("goes to the nearer end after a slow release", () => {
     expect(sheetSnap(200, 0.1, 600)).toBe(true);
     expect(sheetSnap(400, -0.1, 600)).toBe(false);
+  });
+});
+
+describe("the end of a text that keeps an icon on its line", () => {
+  it("splits off a short last word", () => {
+    expect(splitTail("Ταξίδι στην παράδοση, 2026.")).toEqual(["Ταξίδι στην παράδοση, ", "2026."]);
+  });
+
+  it("splits off the last six characters of a long last word, such as an address", () => {
+    expect(splitTail("παράδοση, 2026. https://example.org/#PIS-5geQv2Ig")).toEqual([
+      "παράδοση, 2026. https://example.org/#PIS-5g",
+      "eQv2Ig",
+    ]);
+  });
+
+  it("keeps a single short word whole and drops trailing spaces", () => {
+    expect(splitTail("abc")).toEqual(["", "abc"]);
+    expect(splitTail("a b  ")).toEqual(["a ", "b"]);
+    expect(splitTail("")).toEqual(["", ""]);
   });
 });
