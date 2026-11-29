@@ -4,6 +4,8 @@ import {
   messageFor,
   normalizeGreek,
   parseAudio,
+  placeLabel,
+  sourcesToHtml,
   textToHtml,
   uniqueValues,
 } from "../public/lib/util.js";
@@ -75,6 +77,27 @@ describe("filterSongs", () => {
     expect(ids(filterSongs(SONGS, PLACES, { kategoria: "Οργανικό" }, ""))).toEqual(["ccccccccccc3"]);
     expect(ids(filterSongs(SONGS, PLACES, { ypoperioche: "Υποπεριοχή Β" }, ""))).toEqual(["bbbbbbbbbbb2"]);
     expect(ids(filterSongs(SONGS, PLACES, { place_code: "P001" }, ""))).toEqual(["aaaaaaaaaaa1"]);
+  });
+});
+
+describe("song details", () => {
+  it("placeLabel gives the other names in a parenthesis", () => {
+    expect(placeLabel(place("P1", "Δρυμός", { palaia_onomasia: "Ντρυμίγκλαβα" }))).toBe("Δρυμός (παλαιά ονομασία: Ντρυμίγκλαβα)");
+    expect(placeLabel(place("P2", "Σάλωνα"))).toBe("Σάλωνα");
+    expect(placeLabel(place("P3", "Α", { topike_onomasia: "Β", semerine_onomasia: "Γ" })))
+      .toBe("Α (τοπική ονομασία: Β · σημερινή ονομασία: Γ)");
+    expect(placeLabel(null)).toBe("Χωρίς τόπο");
+  });
+
+  it("sourcesToHtml links https addresses and escapes the rest", () => {
+    expect(sourcesToHtml("Δίσκος <1>\nhttps://a.example/x?y=1&z=2. και javascript:alert(1)")).toBe(
+      'Δίσκος &lt;1&gt;<br><a href="https://a.example/x?y=1&amp;z=2" target="_blank" rel="noopener noreferrer">' +
+        "https://a.example/x?y=1&amp;z=2</a>. και javascript:alert(1)",
+    );
+    expect(sourcesToHtml('https://b.example/"onmouseover="x')).toBe(
+      '<a href="https://b.example/" target="_blank" rel="noopener noreferrer">https://b.example/</a>&quot;onmouseover=&quot;x',
+    );
+    expect(sourcesToHtml(null)).toBe("");
   });
 });
 

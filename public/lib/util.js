@@ -125,6 +125,39 @@ export function uniqueValues(items, key) {
   return /** @type {string[]} */ ([...values]).sort((a, b) => a.localeCompare(b, "el"));
 }
 
+const OTHER_NAMES = /** @type {const} */ ([
+  ["palaia_onomasia", "παλαιά ονομασία"],
+  ["topike_onomasia", "τοπική ονομασία"],
+  ["semerine_onomasia", "σημερινή ονομασία"],
+]);
+
+/** «Δρυμός (παλαιά ονομασία: Ντρυμίγκλαβα)», or «Χωρίς τόπο». @param {PlaceSummary | null | undefined} place @returns {string} */
+export function placeLabel(place) {
+  if (!place) return "Χωρίς τόπο";
+  const others = OTHER_NAMES.filter(([field]) => place[field]).map(([field, label]) => `${label}: ${place[field]}`);
+  return others.length ? `${place.topos} (${others.join(" · ")})` : place.topos;
+}
+
+const HTTPS_URL = /https:\/\/[^\s<>"']+/g;
+const TRAILING_PUNCTUATION = /[.,;:!?)\]»]+$/;
+
+/** A source text as HTML: escaped, line breaks kept, https addresses as links that open in a new tab. @param {string | null | undefined} s @returns {string} */
+export function sourcesToHtml(s) {
+  if (!s) return "";
+  let html = "";
+  let last = 0;
+  for (const match of s.matchAll(HTTPS_URL)) {
+    const start = match.index ?? 0;
+    const url = match[0].replace(TRAILING_PUNCTUATION, "");
+    html += escapeHtml(s.slice(last, start));
+    const safe = escapeHtml(url);
+    html += URL.canParse(url) ? `<a href="${safe}" target="_blank" rel="noopener noreferrer">${safe}</a>` : safe;
+    last = start + url.length;
+  }
+  html += escapeHtml(s.slice(last));
+  return html.replace(/\r?\n/g, "<br>");
+}
+
 /** What the visitor reads when a request fails. @param {number} status @returns {string} */
 export function messageFor(status) {
   switch (status) {
