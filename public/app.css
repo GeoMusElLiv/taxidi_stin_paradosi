@@ -1294,8 +1294,8 @@ button {
     border: 0;
 }
 
-/* The cover before anyone presses play: the video's own picture, a white disc with the blue play glyph, and a
-   quiet line on a soft shade saying that the recording comes from YouTube. Lake water shows while the picture loads. */
+/* The cover before anyone presses play: the video's own picture and a white disc with the blue play glyph;
+   the bar under it names YouTube. Lake water shows while the picture loads. */
 .player-cover {
     position: absolute;
     inset: 0;
@@ -1318,14 +1318,6 @@ button {
     height: 100%;
     object-fit: cover;
     transition: transform 600ms var(--ease-out);
-}
-
-.player-cover::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgb(22 20 18 / 0.5), rgb(22 20 18 / 0) 42%);
-    pointer-events: none;
 }
 
 .player-cover:hover .player-cover-image {
@@ -1363,16 +1355,6 @@ button {
 .player-cover:focus-visible {
     outline: 2px solid var(--blue);
     outline-offset: 3px;
-}
-
-.player-cover-note {
-    position: absolute;
-    z-index: 1;
-    left: 1rem;
-    bottom: 0.85rem;
-    font-size: 0.8125rem;
-    letter-spacing: 0.02em;
-    color: rgb(255 255 255 / 0.9);
 }
 
 .player-bar {

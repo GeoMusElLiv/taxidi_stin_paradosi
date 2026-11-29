@@ -977,9 +977,7 @@ class SongsApp {
         return `
             <button class="player-cover" id="player-cover" type="button" aria-label="Αναπαραγωγή στο YouTube">
                 <img class="player-cover-image" id="player-cover-image" src="https://i.ytimg.com/vi/${audio.id}/hqdefault.jpg" alt="" decoding="async">
-                <span class="player-cover-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8.5 5.8v12.4a.6.6 0 0 0 .9.5l9.9-6.2a.6.6 0 0 0 0-1L9.4 5.3a.6.6 0 0 0-.9.5Z"></path></svg></span>
-                <span class="player-cover-note" aria-hidden="true">Ηχογράφηση από το YouTube</span>
-            </button>`;
+                <span class="player-cover-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8.5 5.8v12.4a.6.6 0 0 0 .9.5l9.9-6.2a.6.6 0 0 0 0-1L9.4 5.3a.6.6 0 0 0-.9.5Z"></path></svg></span>            </button>`;
     }
 
     wireCover() {
