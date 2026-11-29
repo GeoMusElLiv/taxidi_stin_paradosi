@@ -189,7 +189,7 @@ class SongsMapApp {
             <div class="lagoon-hover-card is-text-only">
                 <div class="lagoon-hover-body">
                     <span class="lagoon-hover-eyebrow">Τραγούδι</span>
-                    <h3 class="lagoon-hover-name"><span class="lagoon-hover-name-en">${escapeHtml(song.titlos)}</span></h3>
+                    <div class="lagoon-hover-name"><span class="lagoon-hover-name-en">${escapeHtml(song.titlos)}</span></div>
                     <div class="lagoon-hover-locality">
                         <span class="lagoon-hover-loc-main">${escapeHtml(place.topos)}</span>
                         ${place.ypoperioche ? `<span class="lagoon-hover-loc-dot" aria-hidden="true">·</span><span class="lagoon-hover-loc-island">${escapeHtml(place.ypoperioche)}</span>` : ''}
@@ -486,7 +486,7 @@ class SongsMapApp {
             </div>`).join('');
         const section = (title, html) => (html ? `
             <section class="lagoon-modal-section">
-                <header class="lagoon-modal-section-head"><h4 class="lagoon-modal-section-title">${title}</h4></header>
+                <header class="lagoon-modal-section-head"><h3 class="lagoon-modal-section-title">${title}</h3></header>
                 ${html}
             </section>` : '');
         const text = value => (value ? `<div class="song-text">${textToHtml(value)}</div>` : '');

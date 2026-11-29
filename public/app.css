@@ -9,8 +9,37 @@
     margin-top: 1.5rem;
 }
 
-.no-place-section h4 {
+.no-place-title {
+    font-size: 1rem;
     margin: 0 0 0.5rem;
+}
+
+/* The shared styles set some functional labels at 9 to 10.9px; keep them at 11px or more. */
+.filter-group label,
+.stats-fig-num,
+.stats-summary-eyebrow,
+.stats-row-label,
+.lagoon-eyebrow,
+.lagoon-modal-section-title,
+.lagoon-hover-eyebrow,
+.lagoon-hover-stat-label,
+.lagoon-modal-section .detail-label,
+.map-credits-panel,
+.map-credits-panel a,
+#stats-tab .stats-chart-wrap svg text {
+    font-size: 11px;
+}
+
+/* The shared muted grey #999 reads at 2.8:1 on white; text that carries content uses #666 (5.7:1). */
+.stats-hint,
+.search-result-meta,
+.lagoon-eyebrow,
+.lagoon-hover-eyebrow {
+    color: #666;
+}
+
+.stats-hint {
+    font-size: 0.8125rem;
 }
 
 .turnstile-box {
