@@ -1030,6 +1030,12 @@ button {
     padding-top: 0.25rem;
 }
 
+.folio-head::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
 .sep {
     color: var(--ink-3);
 }
@@ -1043,10 +1049,23 @@ button {
     text-wrap: balance;
 }
 
-/* The song's initial: blue, at the title's own size and weight, so the word stays whole;
-   inked in from left to right as the folio opens. */
+/* The song's initial: blue and two lines of the title tall, so the village and the facts sit beside its foot;
+   inked in from left to right as the folio opens. (A float, because initial-letter applies only to ::first-letter,
+   which cannot be animated.) */
 .folio-initial {
+    float: left;
+    margin: 0.05em -0.01em 0 -0.03em;
+    font-size: 2.3em;
+    font-weight: 400;
+    line-height: 0.8;
     color: var(--blue);
+}
+
+/* The lines beside the initial keep their own column instead of running back under it. */
+.folio-alt,
+.folio-place,
+.folio-facts {
+    display: flow-root;
 }
 
 .folio-layer[open] .folio-initial {
@@ -1740,15 +1759,14 @@ button {
     }
 }
 
-/* The clip reaches past the letter's box, so accents and overhangs are never cut. */
 @keyframes ink-in {
     from {
         opacity: 0;
-        clip-path: inset(-0.3em 100% -0.3em -0.3em);
+        clip-path: inset(0 100% 0 0);
     }
     to {
         opacity: 1;
-        clip-path: inset(-0.3em -0.3em -0.3em -0.3em);
+        clip-path: inset(0 0 0 0);
     }
 }
 
