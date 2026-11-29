@@ -131,17 +131,58 @@ const OTHER_NAMES = /** @type {const} */ ([
   ["semerine_onomasia", "σημερινή ονομασία"],
 ]);
 
+/** The other names of a place with their kind: «παλαιά ονομασία: Ντρυμίγκλαβα». @param {PlaceSummary | null | undefined} place @returns {string[]} */
+export function otherNames(place) {
+  if (!place) return [];
+  return OTHER_NAMES.filter(([field]) => place[field]).map(([field, label]) => `${label}: ${place[field]}`);
+}
+
 /** «Δρυμός (παλαιά ονομασία: Ντρυμίγκλαβα)», or «Χωρίς τόπο». @param {PlaceSummary | null | undefined} place @returns {string} */
 export function placeLabel(place) {
   if (!place) return "Χωρίς τόπο";
-  const others = OTHER_NAMES.filter(([field]) => place[field]).map(([field, label]) => `${label}: ${place[field]}`);
+  const others = otherNames(place);
   return others.length ? `${place.topos} (${others.join(" · ")})` : place.topos;
+}
+
+/** Site name of an address, without "www.". @param {string} url @returns {string} */
+export function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Lyrics as HTML: one paragraph per stanza (stanzas are separated by blank lines) and one element per line,
+ * so that a long line that wraps can hang under its own start.
+ * @param {string | null | undefined} s @returns {string}
+ */
+export function stanzasToHtml(s) {
+  if (!s) return "";
+  return s
+    .split(/\r?\n\s*\r?\n/)
+    .map((stanza) => stanza.split(/\r?\n/).filter((line) => line.trim()))
+    .filter((lines) => lines.length)
+    .map((lines) => `<p class="song-stanza">${lines.map((line) => `<span class="song-line">${escapeHtml(line)}</span>`).join("")}</p>`)
+    .join("");
+}
+
+/** Prose as HTML: one paragraph per line of the source text. @param {string | null | undefined} s @returns {string} */
+export function paragraphsToHtml(s) {
+  if (!s) return "";
+  return s
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => `<p>${escapeHtml(line)}</p>`)
+    .join("");
 }
 
 const HTTPS_URL = /https:\/\/[^\s<>"']+/g;
 const TRAILING_PUNCTUATION = /[.,;:!?)\]»]+$/;
 
-/** A source text as HTML: escaped, line breaks kept, https addresses as links that open in a new tab. @param {string | null | undefined} s @returns {string} */
+/** A source text as HTML: escaped, line breaks kept, https addresses as links named by their site that open in a new tab. @param {string | null | undefined} s @returns {string} */
 export function sourcesToHtml(s) {
   if (!s) return "";
   let html = "";
@@ -151,7 +192,9 @@ export function sourcesToHtml(s) {
     const url = match[0].replace(TRAILING_PUNCTUATION, "");
     html += escapeHtml(s.slice(last, start));
     const safe = escapeHtml(url);
-    html += URL.canParse(url) ? `<a href="${safe}" target="_blank" rel="noopener noreferrer">${safe}</a>` : safe;
+    html += URL.canParse(url)
+      ? `<a class="song-link" href="${safe}" title="${safe}" target="_blank" rel="noopener noreferrer">${escapeHtml(hostOf(url))}</a>`
+      : safe;
     last = start + url.length;
   }
   html += escapeHtml(s.slice(last));

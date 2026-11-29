@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   filterSongs,
+  hostOf,
   messageFor,
   normalizeGreek,
+  otherNames,
+  paragraphsToHtml,
   parseAudio,
   placeLabel,
   sourcesToHtml,
+  stanzasToHtml,
   textToHtml,
   uniqueValues,
 } from "../public/lib/util.js";
@@ -89,15 +93,44 @@ describe("song details", () => {
     expect(placeLabel(null)).toBe("Χωρίς τόπο");
   });
 
-  it("sourcesToHtml links https addresses and escapes the rest", () => {
-    expect(sourcesToHtml("Δίσκος <1>\nhttps://a.example/x?y=1&z=2. και javascript:alert(1)")).toBe(
-      'Δίσκος &lt;1&gt;<br><a href="https://a.example/x?y=1&amp;z=2" target="_blank" rel="noopener noreferrer">' +
-        "https://a.example/x?y=1&amp;z=2</a>. και javascript:alert(1)",
+  it("sourcesToHtml links https addresses by their site name and escapes the rest", () => {
+    expect(sourcesToHtml("Δίσκος <1>\nhttps://www.a.example/x?y=1&z=2. και javascript:alert(1)")).toBe(
+      'Δίσκος &lt;1&gt;<br><a class="song-link" href="https://www.a.example/x?y=1&amp;z=2" ' +
+        'title="https://www.a.example/x?y=1&amp;z=2" target="_blank" rel="noopener noreferrer">a.example</a>' +
+        ". και javascript:alert(1)",
     );
     expect(sourcesToHtml('https://b.example/"onmouseover="x')).toBe(
-      '<a href="https://b.example/" target="_blank" rel="noopener noreferrer">https://b.example/</a>&quot;onmouseover=&quot;x',
+      '<a class="song-link" href="https://b.example/" title="https://b.example/" target="_blank" rel="noopener noreferrer">' +
+        "b.example</a>&quot;onmouseover=&quot;x",
     );
     expect(sourcesToHtml(null)).toBe("");
+  });
+
+  it("otherNames lists the other names of a place with their kind", () => {
+    expect(otherNames(place("P3", "Α", { topike_onomasia: "Β", semerine_onomasia: "Γ" })))
+      .toEqual(["τοπική ονομασία: Β", "σημερινή ονομασία: Γ"]);
+    expect(otherNames(place("P2", "Σάλωνα"))).toEqual([]);
+    expect(otherNames(null)).toEqual([]);
+  });
+
+  it("hostOf names the site of an address without www", () => {
+    expect(hostOf("https://www.youtube.com/watch?v=AbCdEfGhIjK")).toBe("youtube.com");
+    expect(hostOf("https://m.facebook.com/watch/?v=1")).toBe("m.facebook.com");
+    expect(hostOf("not a link")).toBe("");
+  });
+
+  it("stanzasToHtml keeps each line of a stanza apart and separates stanzas at blank lines", () => {
+    expect(stanzasToHtml("Πρώτος <α>\nδεύτερος\n\n  \nτρίτος ¹")).toBe(
+      '<p class="song-stanza"><span class="song-line">Πρώτος &lt;α&gt;</span><span class="song-line">δεύτερος</span></p>' +
+        '<p class="song-stanza"><span class="song-line">τρίτος ¹</span></p>',
+    );
+    expect(stanzasToHtml(null)).toBe("");
+  });
+
+  it("paragraphsToHtml makes one paragraph of each line", () => {
+    expect(paragraphsToHtml("Α.\nΒ.\n\nΓ & Δ.")).toBe("<p>Α.</p><p>Β.</p><p>Γ &amp; Δ.</p>");
+    expect(paragraphsToHtml("  \n ")).toBe("");
+    expect(paragraphsToHtml(null)).toBe("");
   });
 });
 

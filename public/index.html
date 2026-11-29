@@ -25,7 +25,13 @@
     <div id="app">
         <div id="error-banner" class="error-banner hidden" role="alert">
             <div class="error-banner-content">
-                <div class="error-banner-icon" aria-hidden="true">⚠️</div>
+                <div class="error-banner-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
                 <div class="error-banner-message" id="error-banner-message"></div>
                 <button class="error-banner-close" id="error-banner-close" type="button" aria-label="Κλείσιμο του μηνύματος">×</button>
             </div>
@@ -162,8 +168,8 @@
             </main>
         </div>
 
-        <div id="song-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="song-modal-title">
-            <div class="modal-content lagoon-modal-content">
+        <div id="song-modal" class="modal song-modal" role="dialog" aria-modal="true" aria-labelledby="song-modal-title">
+            <div class="modal-content lagoon-modal-content" tabindex="-1">
                 <div class="modal-header lagoon-modal-header">
                     <div class="lagoon-modal-titleblock" id="song-modal-titleblock"></div>
                     <button class="close modal-close" type="button" aria-label="Κλείσιμο του τραγουδιού">

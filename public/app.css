@@ -1,5 +1,36 @@
 /* Additions of Ταξίδι στην παράδοση to the shared NKUA webgis styles. */
 
+::selection {
+    color: #fff;
+    background: #000;
+}
+
+/* The shared header sets the title in Italianno, which has no Greek letters (the browser then falls back
+   to a cursive system font); the system serif has them. */
+.header {
+    padding: 0.9rem 0 0.55rem;
+}
+
+.header h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.9rem, 1.3rem + 1.9vw, 2.7rem);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+}
+
+.header h1 em {
+    font-style: italic;
+    font-weight: 400;
+}
+
+@media (max-width: 768px) {
+    .header h1 {
+        font-size: 1.65rem;
+        line-height: 1.05;
+    }
+}
+
 #clear-filters {
     width: 100%;
     margin-top: 1rem;
@@ -12,6 +43,25 @@
 .no-place-title {
     font-size: 1rem;
     margin: 0 0 0.5rem;
+}
+
+.turnstile-box {
+    margin-bottom: 1rem;
+}
+
+.turnstile-box:empty {
+    display: none;
+}
+
+#map .custom-tooltip {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.error-banner-icon svg {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
 }
 
 /* The shared styles set some functional labels at 9 to 10.9px; keep them at 11px or more. */
@@ -42,44 +92,383 @@
     font-size: 0.8125rem;
 }
 
-.turnstile-box {
-    margin-bottom: 1rem;
+/* ===== Song window: one reading column, each part set for what it holds ===== */
+
+.song-modal .modal-content {
+    max-width: 46rem;
+    scrollbar-width: thin;
+    scrollbar-color: #8a8a8a transparent;
 }
 
-.turnstile-box:empty {
-    display: none;
+.song-modal .modal-content:focus {
+    outline: none;
 }
 
-#map .custom-tooltip {
-    white-space: normal;
+.song-modal :focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 3px;
+}
+
+.song-modal .lagoon-modal-header {
+    padding: 1.5rem 1.5rem 1.1rem;
+}
+
+.song-modal .modal-body {
+    padding: 0 1.5rem 1.75rem;
+}
+
+/* Title and place */
+
+.song-title {
+    margin: 0 0 0.55rem;
+    font-size: clamp(1.65rem, 1.25rem + 1.5vw, 2.3rem);
+    line-height: 1.08;
+    text-wrap: balance;
+}
+
+.song-alt-title {
+    margin: -0.25rem 0 0.55rem;
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    font-style: italic;
+    color: #555;
+}
+
+.song-locality {
+    font-size: 0.95rem;
+}
+
+.song-other-names {
+    margin: 0.35rem 0 0;
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+    font-style: italic;
+    line-height: 1.35;
+    color: #555;
+}
+
+/* Category, rhythm, dance and language side by side */
+
+.song-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    margin: 0 0 2rem;
+    border-top: 1px solid #000;
+    border-bottom: 1px solid #000;
+}
+
+.song-fact {
+    min-width: 0;
+    margin: 0;
+    padding: 0.75rem 1rem 0.85rem;
+    border-left: 1px solid #e0e0e0;
+}
+
+.song-fact:first-child {
+    padding-left: 0;
+    border-left: 0;
+}
+
+.song-fact dt {
+    margin: 0 0 0.3rem;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #555;
+}
+
+.song-fact dd {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    color: #000;
     overflow-wrap: anywhere;
 }
 
-.song-text {
-    line-height: 1.65;
-    overflow-wrap: anywhere;
+.song-fact-more {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.9375rem;
+    font-style: italic;
+    color: #555;
+}
+
+/* Parts */
+
+.song-part {
+    margin: 0 0 2rem;
+}
+
+.song-part-title {
+    display: block;
+    margin: 0 0 1rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid #000;
+}
+
+/* Recording: the player across the column, never below 200 x 200 px */
+
+.song-player {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
+    overflow: hidden;
+    background: #111;
+    border-radius: var(--radius-sm);
 }
 
 .song-player iframe {
-    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    max-width: 480px;
-    aspect-ratio: 16 / 9;
-    min-width: 200px;
-    min-height: 200px;
+    height: 100%;
     border: 0;
 }
 
-.song-message {
-    padding: 1rem 0;
-}
-
-.song-notice,
-.song-citation {
-    font-size: 0.85rem;
+.song-audio-link {
+    margin: 0;
+    font-size: 1rem;
     line-height: 1.5;
 }
 
-.song-citation {
+/* Lyrics set as verse, stanza by stanza, with the comments as notes under them */
+
+.song-lyrics .song-stanza {
+    margin: 0 0 1.1em;
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    line-height: 1.6;
+    color: #111;
+}
+
+/* A line that wraps hangs under its own start, so each verse stays recognisable. */
+.song-line {
+    display: block;
+    padding-left: 1.25em;
+    text-indent: -1.25em;
+}
+
+.song-lyrics .song-stanza:last-child {
+    margin-bottom: 0;
+}
+
+.song-notes {
+    position: relative;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+}
+
+.song-notes::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3rem;
+    border-top: 1px solid #000;
+}
+
+.song-notes h4 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #555;
+}
+
+.song-notes p {
+    max-width: 68ch;
+    margin: 0 0 0.4rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: #333;
+}
+
+/* Description: prose at a reading measure */
+
+.song-prose p {
+    max-width: 68ch;
+    margin: 0 0 0.85em;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    color: #111;
+}
+
+.song-prose p:last-child {
+    margin-bottom: 0;
+}
+
+/* Sources, bibliography and credits */
+
+.song-credits {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0 2rem;
+}
+
+.song-credits-item {
+    margin: 0 0 2rem;
+}
+
+.song-source-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.song-source-list li {
+    margin: 0 0 0.45rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
     overflow-wrap: anywhere;
+}
+
+.song-credit {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+}
+
+.song-link {
+    color: #000;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+.song-link:hover {
+    text-decoration-thickness: 2px;
+}
+
+.song-link::after {
+    content: "";
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    margin-left: 0.25em;
+    vertical-align: -0.02em;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7'/%3E%3Cpath d='M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7'/%3E%3Cpath d='M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Citation with its copy button */
+
+.song-citation {
+    margin: 0 0 0.85rem;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.song-cite-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+}
+
+.song-button {
+    min-height: 2.25rem;
+    padding: 0.45rem 0.95rem;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #000;
+    background: #fff;
+    border: 1px solid #000;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.song-button:hover {
+    color: #fff;
+    background: #000;
+}
+
+.song-button:active {
+    transform: translateY(1px);
+}
+
+.song-copy-status {
+    font-size: 0.8125rem;
+    color: #333;
+}
+
+/* Notice of article 45A */
+
+.song-notice {
+    margin: 0;
+    padding-top: 1rem;
+    border-top: 1px solid #e0e0e0;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: #555;
+}
+
+/* Loading and error */
+
+.song-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 9rem;
+    font-size: 0.9375rem;
+    color: #555;
+}
+
+.song-error {
+    padding: 1.25rem 0 0.5rem;
+}
+
+.song-error p {
+    max-width: 60ch;
+    margin: 0 0 1rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #111;
+}
+
+@media (max-width: 40rem) {
+    .song-modal .lagoon-modal-header {
+        padding: 1.25rem 1.1rem 0.9rem;
+    }
+
+    .song-modal .modal-body {
+        padding: 0 1.1rem 1.5rem;
+    }
+
+    .song-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .song-fact:nth-child(odd) {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .song-fact:nth-child(n + 3) {
+        border-top: 1px solid #e0e0e0;
+    }
+
+    .song-lyrics .song-stanza {
+        font-size: 1.0625rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .song-button {
+        transition: none;
+    }
 }

@@ -3,13 +3,19 @@ import { ChunkedSource } from './lib/chunks.js';
 import {
     escapeHtml,
     filterSongs,
+    hostOf,
     messageFor,
+    otherNames,
+    paragraphsToHtml,
     parseAudio,
-    placeLabel,
     sourcesToHtml,
-    textToHtml,
+    stanzasToHtml,
     uniqueValues,
 } from './lib/util.js';
+
+const PIN_ICON = '<svg class="lagoon-locality-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+    + '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
 
 const SONG_CATEGORY = { key: 'song', label: 'Τραγούδια', color: '#9a3412', border: '#fdba74' };
 const FILTERS = [
@@ -188,7 +194,6 @@ class SongsMapApp {
         return `
             <div class="lagoon-hover-card is-text-only">
                 <div class="lagoon-hover-body">
-                    <span class="lagoon-hover-eyebrow">Τραγούδι</span>
                     <div class="lagoon-hover-name"><span class="lagoon-hover-name-en">${escapeHtml(song.titlos)}</span></div>
                     <div class="lagoon-hover-locality">
                         <span class="lagoon-hover-loc-main">${escapeHtml(place.topos)}</span>
@@ -406,20 +411,26 @@ class SongsMapApp {
     }
 
     async openSong(id) {
+        const modal = document.getElementById('song-modal');
+        if (!modal.classList.contains('active')) this.returnFocus = document.activeElement;
         this.openId = id;
         if (window.location.hash !== `#${id}`) window.history.replaceState(null, '', `#${id}`);
         const summary = this.songs.find(song => song.id === id);
-        this.renderTitle(summary ? summary.titlos : 'Τραγούδι', summary ? this.placeOf(summary) : null, null);
-        this.renderMessage('Φόρτωση…');
-        const modal = document.getElementById('song-modal');
+        this.renderHeader({
+            titlos: summary ? summary.titlos : 'Τραγούδι',
+            place: summary ? this.placeOf(summary) : null,
+            showLocality: Boolean(summary),
+        });
+        this.renderLoading();
         modal.classList.add('active');
         document.body.classList.add('modal-open');
+        modal.querySelector('.modal-content').focus({ preventScroll: true });
         try {
             const song = this.details.get(id) ?? await this.fetchSong(id);
             this.details.set(id, song);
             if (this.openId === id) this.renderSong(song);
         } catch (error) {
-            if (this.openId === id) this.renderMessage(messageFor(statusOf(error)));
+            if (this.openId === id) this.renderError(messageFor(statusOf(error)), id, statusOf(error) !== 404);
         }
     }
 
@@ -429,31 +440,72 @@ class SongsMapApp {
         document.body.classList.remove('modal-open');
         document.getElementById('song-details').replaceChildren(); // stops the player
         if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (this.returnFocus instanceof HTMLElement && this.returnFocus.isConnected) this.returnFocus.focus();
+        this.returnFocus = null;
     }
 
-    renderTitle(titlos, place, alternative) {
-        const locality = place
-            ? [placeLabel(place), place.ypoperioche, place.perioche].filter(Boolean)
-            : ['Χωρίς τόπο'];
-        const localityHtml = locality.map((part, index) => `
+    // Title, then the village with its subregion and region, then the village's other names.
+    renderHeader({ titlos, alternative = null, place = null, topos = null, showLocality = true }) {
+        const parts = place ? [place.topos, place.nesos, place.ypoperioche, place.perioche] : [topos || 'Χωρίς τόπο'];
+        const locality = parts.filter(Boolean).map((part, index) => `
             ${index ? '<span class="lagoon-locality-dot" aria-hidden="true">·</span>' : ''}
             <span class="${index === 0 ? 'lagoon-locality-main' : 'lagoon-locality-island'}">${escapeHtml(part)}</span>`).join('');
+        const others = otherNames(place);
         document.getElementById('song-modal-titleblock').innerHTML = `
-            <span class="lagoon-eyebrow">Τραγούδι</span>
-            <h2 class="lagoon-name" id="song-modal-title"><span class="lagoon-name-en">${escapeHtml(titlos)}</span></h2>
-            ${alternative ? `<p class="lagoon-locality">${escapeHtml(alternative)}</p>` : ''}
-            <p class="lagoon-locality">${localityHtml}</p>`;
+            <h2 class="lagoon-name song-title" id="song-modal-title"><span class="lagoon-name-en">${escapeHtml(titlos)}</span></h2>
+            ${alternative ? `<p class="song-alt-title">${escapeHtml(alternative)}</p>` : ''}
+            ${showLocality ? `<p class="lagoon-locality song-locality">${PIN_ICON}${locality}</p>` : ''}
+            ${others.length ? `<p class="song-other-names">${others.map(escapeHtml).join(' · ')}</p>` : ''}`;
     }
 
-    renderMessage(message) {
-        document.getElementById('song-details').innerHTML = `<p class="song-message">${escapeHtml(message)}</p>`;
+    setBusy(busy) {
+        document.getElementById('song-details').setAttribute('aria-busy', String(busy));
     }
 
-    playerHtml(song) {
+    renderLoading() {
+        this.setBusy(true);
+        document.getElementById('song-details').innerHTML = `
+            <div class="song-loading" role="status">
+                <span class="spinner-small" aria-hidden="true"></span>
+                <span>Φόρτωση του τραγουδιού…</span>
+            </div>`;
+    }
+
+    renderError(message, id, canRetry) {
+        this.setBusy(false);
+        const details = document.getElementById('song-details');
+        details.innerHTML = `
+            <div class="song-error" role="alert">
+                <p>${escapeHtml(message)}</p>
+                ${canRetry ? '<button class="song-button song-retry" type="button">Δοκιμάστε ξανά</button>' : ''}
+            </div>`;
+        details.querySelector('.song-retry')?.addEventListener('click', () => this.openSong(id));
+    }
+
+    // Category with its second and third category, rhythm, dance and language, side by side.
+    factsHtml(song) {
+        const categories = [song.kategoria, song.kategoria_deutere, song.kategoria_trite].filter(Boolean);
+        const facts = [
+            ['Κατηγορία', categories[0], categories.slice(1)],
+            ['Ρυθμός', song.rythmos, []],
+            ['Χορός', song.choros, []],
+            ['Γλώσσα', song.glossa, []],
+        ].filter(([, value]) => value);
+        if (!facts.length) return '';
+        return `<dl class="song-facts">${facts.map(([label, value, more]) => `
+            <div class="song-fact">
+                <dt>${label}</dt>
+                <dd>${escapeHtml(value)}${more.map(extra => `<span class="song-fact-more">${escapeHtml(extra)}</span>`).join('')}</dd>
+            </div>`).join('')}</dl>`;
+    }
+
+    audioHtml(song) {
         const audio = parseAudio(song.pege_echou);
-        if (!audio) return song.pege_echou ? `<p class="song-text">${textToHtml(song.pege_echou)}</p>` : '';
+        if (!audio) return song.pege_echou ? `<p class="song-audio-link">${sourcesToHtml(song.pege_echou)}</p>` : '';
         if (audio.kind === 'link') {
-            return `<p class="song-text"><a href="${escapeHtml(audio.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(audio.url)}</a></p>`;
+            const url = escapeHtml(audio.url);
+            return `<p class="song-audio-link">Η ηχογράφηση βρίσκεται στο
+                <a class="song-link" href="${url}" title="${url}" target="_blank" rel="noopener noreferrer">${escapeHtml(hostOf(audio.url))}</a></p>`;
         }
         const params = new URLSearchParams();
         if (audio.start !== undefined) params.set('start', String(audio.start));
@@ -461,7 +513,7 @@ class SongsMapApp {
         const query = params.size ? `?${params}` : '';
         return `
             <div class="song-player">
-                <iframe src="https://www.youtube.com/embed/${audio.id}${query}" width="480" height="270"
+                <iframe src="https://www.youtube.com/embed/${audio.id}${query}" width="640" height="360"
                     title="${escapeHtml(`Ηχογράφηση: ${song.titlos}`)}" loading="lazy"
                     allow="encrypted-media; picture-in-picture; fullscreen"
                     referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -469,39 +521,64 @@ class SongsMapApp {
     }
 
     renderSong(song) {
-        this.renderTitle(song.titlos, song.place, song.enallaktikos_titlos);
-        const rows = [
-            ['Κατηγορία', [song.kategoria, song.kategoria_deutere, song.kategoria_trite].filter(Boolean).join(' · ')],
-            ['Ρυθμός', song.rythmos],
-            ['Χορός', song.choros],
-            ['Τόπος', song.place ? placeLabel(song.place) : song.topos],
-            ['Νησί', song.place ? song.place.nesos : song.nesos],
-            ['Καταγραφή', song.katagraphe],
-            ['Τραγούδι', song.tragoudi],
-            ['Γλώσσα', song.glossa],
-        ].filter(([, value]) => value).map(([label, value]) => `
-            <div class="detail-item">
-                <div class="detail-label">${label}</div>
-                <div class="detail-value">${escapeHtml(value)}</div>
-            </div>`).join('');
-        const section = (title, html) => (html ? `
-            <section class="lagoon-modal-section">
-                <header class="lagoon-modal-section-head"><h3 class="lagoon-modal-section-title">${title}</h3></header>
-                ${html}
+        this.setBusy(false);
+        this.renderHeader({ titlos: song.titlos, alternative: song.enallaktikos_titlos, place: song.place, topos: song.topos });
+        const part = (title, body, extra = '') => (body ? `
+            <section class="song-part ${extra}">
+                <h3 class="lagoon-modal-section-title song-part-title">${title}</h3>
+                ${body}
             </section>` : '');
-        const text = value => (value ? `<div class="song-text">${textToHtml(value)}</div>` : '');
-        const sources = value => (value ? `<div class="song-text">${sourcesToHtml(value)}</div>` : '');
-        document.getElementById('song-details').innerHTML = [
-            section('Στοιχεία', rows ? `<div class="lagoon-modal-details-grid">${rows}</div>` : ''),
-            section('Ηχογράφηση', this.playerHtml(song)),
-            section('Περιγραφή', text(song.perigraphe)),
-            section('Στίχοι', text(song.stichoe)),
-            section('Σχόλια', text(song.scholia)),
-            section('Πηγή', sources(song.pege)),
-            section('Βιβλιογραφία', sources(song.bibliographia)),
-            section('Παραπομπή', `<p class="song-citation">${escapeHtml(song.citation)}</p>`),
+        const lyrics = stanzasToHtml(song.stichoe);
+        const notes = paragraphsToHtml(song.scholia);
+        const story = paragraphsToHtml(song.perigraphe);
+        const list = value => {
+            const items = (value || '').split(/\r?\n/).filter(line => line.trim()).map(line => `<li>${sourcesToHtml(line)}</li>`).join('');
+            return items ? `<ul class="song-source-list">${items}</ul>` : '';
+        };
+        const credits = [
+            ['Πηγή', list(song.pege)],
+            ['Βιβλιογραφία', list(song.bibliographia)],
+            ['Καταγραφή', song.katagraphe ? `<p class="song-credit">${escapeHtml(song.katagraphe)}</p>` : ''],
+            ['Τραγούδι', song.tragoudi ? `<p class="song-credit">${escapeHtml(song.tragoudi)}</p>` : ''],
+        ].filter(([, body]) => body).map(([title, body]) => `
+            <div class="song-credits-item">
+                <h3 class="lagoon-modal-section-title song-part-title">${title}</h3>
+                ${body}
+            </div>`).join('');
+        const details = document.getElementById('song-details');
+        details.innerHTML = [
+            this.factsHtml(song),
+            part('Ηχογράφηση', this.audioHtml(song)),
+            // The comments explain words of the lyrics (¹, ²), so they sit under the lyrics as notes.
+            part('Στίχοι', lyrics ? `<div class="song-lyrics">${lyrics}</div>${notes
+                ? `<aside class="song-notes" aria-label="Σχόλια"><h4>Σχόλια</h4>${notes}</aside>` : ''}` : ''),
+            lyrics ? '' : part('Σχόλια', notes ? `<div class="song-prose">${notes}</div>` : ''),
+            part('Περιγραφή', story ? `<div class="song-prose">${story}</div>` : ''),
+            credits ? `<div class="song-credits">${credits}</div>` : '',
+            part('Παραπομπή', `
+                <p class="song-citation">${escapeHtml(song.citation)}</p>
+                <div class="song-cite-actions">
+                    <button class="song-button song-copy" type="button">Αντιγραφή της παραπομπής</button>
+                    <span class="song-copy-status" role="status"></span>
+                </div>`),
             `<p class="song-notice">${escapeHtml(song.notice)}</p>`,
         ].join('');
+        details.querySelector('.song-copy').addEventListener('click', () => this.copyCitation(song.citation));
+    }
+
+    async copyCitation(text) {
+        const status = document.querySelector('#song-details .song-copy-status');
+        if (!status) return;
+        try {
+            await navigator.clipboard.writeText(text);
+            status.textContent = 'Η παραπομπή αντιγράφηκε.';
+        } catch {
+            status.textContent = 'Η αντιγραφή δεν έγινε. Επιλέξτε το κείμενο και αντιγράψτε το.';
+        }
+        window.clearTimeout(this.copyTimer);
+        this.copyTimer = window.setTimeout(() => {
+            status.textContent = '';
+        }, 4000);
     }
 
     // ----- Page controls -----
@@ -545,6 +622,23 @@ class SongsMapApp {
         });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && modal.classList.contains('active')) this.closeSong();
+        });
+        // Keep keyboard focus inside the open song window.
+        modal.addEventListener('keydown', event => {
+            if (event.key !== 'Tab') return;
+            const content = modal.querySelector('.modal-content');
+            const focusable = [...modal.querySelectorAll('a[href], button:not([disabled]), iframe, input, select')]
+                .filter(element => element.getClientRects().length);
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && (document.activeElement === first || document.activeElement === content)) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
         });
         document.getElementById('error-banner-close').addEventListener('click', () => {
             document.getElementById('error-banner').classList.add('hidden');
