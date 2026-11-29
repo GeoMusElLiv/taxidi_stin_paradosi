@@ -214,7 +214,7 @@ Two inks on white, with a pale land and one saturated sea; everything else is a 
 **Character:** A single Greek book face with a manuscript lilt carries every word; the digits are swapped because GFS Neohellenic's «1» reads as «Ι». Weight and slope do the hierarchy: bold for titles and rubrics, italic for other names, placeholders and notes.
 
 ### Hierarchy
-- **Display** (700, clamp(2.6rem, 1.5rem + 3.6vw, 4.75rem), line-height 1, balanced wrap): the song title on the folio, with a blue initial at 2.3em, regular weight, floated two lines deep.
+- **Display** (700, clamp(2.6rem, 1.5rem + 3.6vw, 4.75rem), line-height 1, balanced wrap): the song title on the folio, its first letter in blue at the same size and weight, so the word stays whole.
 - **Display, phone** (700, clamp(2.25rem, 1.5rem + 4vw, 3rem), line-height 1): the same folio title below 48rem.
 - **Headline** (700, clamp(3rem, 1.5rem + 1.7vw, 3.35rem), line-height 1): the site title on the sheet, its first letter in blue as a two-line initial.
 - **Headline, phone** (700, 2rem, line-height 1): the site title in the lowered bottom sheet below 48rem.
@@ -234,7 +234,7 @@ Two inks on white, with a pale land and one saturated sea; everything else is a 
 ### Named Rules
 **The One Face Rule.** Every word is GFS Neohellenic, at 400 or 700, upright or italic. No second display face, no sans for the interface; only the figures come from Ysabeau Office.
 
-**The One Initial Rule.** A title earns one blue initial, two lines tall. Nothing sits above a title: no label, category or rubric line over it.
+**The One Initial Rule.** A title earns one blue initial. Only the site title's «Τ» is two lines tall; a song title keeps its initial at its own size and weight, so the word stays whole. Nothing sits above a title: no label, category or rubric line over it.
 
 **The Tabular Count Rule.** Counts (the title rubric, filter counts, village counts, numbers in marks) use tabular figures.
 
@@ -300,7 +300,7 @@ Zoom in, zoom out and "all places" sit stacked at the lower right: 2.375rem squa
 ### Do:
 - **Do** take every colour, on the page and on the map, from the custom properties on :root; the map style reads them at runtime.
 - **Do** set every word in GFS Neohellenic and let the digits fall to Ysabeau Office; use 700 for titles and rubrics and italic for other names.
-- **Do** give each title one blue initial two lines tall, and put the facts beside its foot under their field names.
+- **Do** give each title one blue initial; only the site title's is two lines tall. Put the village and the facts under the song title, the facts under their field names.
 - **Do** separate with hairlines (rule) and mark structure with ink rules; keep corners square.
 - **Do** show state with more than colour: an ink ring and scale on marks, weight in the list, grey for villages left out, words with a remove control for filters.
 - **Do** keep the map silent: no printed place names other than the collection's villages.
