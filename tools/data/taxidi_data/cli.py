@@ -61,7 +61,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     ids = stable_ids([row["Kodikos"] or "" for row in rows], data / "ids.json")
-    (out / "data.sql").write_text(places_sql(places) + songs_sql(rows, ids, place_codes), encoding="utf-8")
+    # newline="\n": in text mode Windows would write \r\n, and every line break inside a lyric would gain a \r
+    (out / "data.sql").write_text(places_sql(places) + songs_sql(rows, ids, place_codes), encoding="utf-8",
+                                  newline="\n")
     for source, layer in LAYERS:
         write_pmtiles(prepare_polygons(data / "shp" / f"{source}.shp"), layer,
                       Path(args.public_data) / f"{layer}.pmtiles", out / "geo")

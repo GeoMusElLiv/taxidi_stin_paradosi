@@ -69,5 +69,6 @@ def test_cli_writes_sql_and_tiles(tmp_path):
     data = make_data_dir(tmp_path, [song()])
     out, public = tmp_path / "build", tmp_path / "public"
     assert main(["--data-dir", str(data), "--out", str(out), "--public-data", str(public)]) == 0
-    assert "INSERT INTO songs" in (out / "data.sql").read_text(encoding="utf-8")
+    sql = (out / "data.sql").read_bytes().decode("utf-8")  # bytes: reading as text would hide \r\n
+    assert "INSERT INTO songs" in sql and "'Πρώτος στίχος\nδεύτερος στίχος'" in sql and "\r" not in sql
     assert {p.name for p in public.glob("*.pmtiles")} == {"regions.pmtiles", "subregions.pmtiles", "subareas.pmtiles"}
