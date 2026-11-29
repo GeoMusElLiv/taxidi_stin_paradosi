@@ -1,0 +1,12 @@
+# Dependencies and local state
+node_modules/
+.wrangler/
+.dev.vars
+__pycache__/
+.venv/
+.pytest_cache/
+.superpowers/
+
+# Generated from the private data: never commit
+.build/
+public/data/
